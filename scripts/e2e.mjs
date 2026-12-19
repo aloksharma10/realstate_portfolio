@@ -1,0 +1,353 @@
+// End-to-end check against the LOCAL stack: drives headless Chrome over the DevTools protocol (no test
+// framework, no extra dependencies). Creates, publishes and deletes a test listing, sends an enquiry,
+// changes a setting, and restores everything it touched.
+//
+//   pnpm db:start && pnpm seed:demo && pnpm build && pnpm start   # in one terminal
+//   pnpm test:e2e [baseUrl=http://localhost:3000]                  # in another
+//
+// Needs Google Chrome (override the path with CHROME_PATH). Screenshots go to .e2e/.
+import { spawn } from "node:child_process"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+
+const BASE = process.argv[2] ?? "http://localhost:3000"
+const OUT = resolve(".e2e")
+const PHOTO1 = resolve("public/images/hero-demo.jpg")
+const PHOTO2 = resolve("public/images/about-demo.jpg")
+mkdirSync(OUT, { recursive: true })
+const PROFILE = mkdtempSync(join(tmpdir(), "e2e-chrome-")) // throwaway browser profile, removed at the end
+const env = Object.fromEntries(
+  readFileSync(".env.local", "utf8")
+    .split("\n")
+    .filter((l) => l.includes("=") && !l.startsWith("#"))
+    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
+)
+const SB = env.NEXT_PUBLIC_SUPABASE_URL
+const SRK = env.SUPABASE_SERVICE_ROLE_KEY
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(SB)) {
+  console.error(`Refusing to run: ${SB} is not a local Supabase. This script writes test data.`)
+  process.exit(1)
+}
+const results = []
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok: !!ok, detail })
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`)
+}
+
+// ---- service-role REST helpers (verification only) ----
+const rest = async (path, init = {}) => {
+  const r = await fetch(`${SB}${path}`, {
+    ...init,
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
+  })
+  const text = await r.text()
+  return text ? JSON.parse(text) : null
+}
+
+// ---- launch Chrome ----
+const chrome = spawn(
+  process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${PROFILE}`, "--no-first-run", "--no-default-browser-check", "--window-size=1440,900", "about:blank"],
+  { stdio: "ignore" }
+)
+let wsUrl
+for (let i = 0; i < 60 && !wsUrl; i++) {
+  await new Promise((r) => setTimeout(r, 250))
+  try {
+    const list = await (await fetch("http://127.0.0.1:9333/json/list")).json()
+    wsUrl = list.find((t) => t.type === "page")?.webSocketDebuggerUrl
+  } catch {}
+}
+if (!wsUrl) throw new Error("Chrome did not start")
+
+const ws = new WebSocket(wsUrl)
+await new Promise((r) => ws.addEventListener("open", r, { once: true }))
+let seq = 0
+const pending = new Map()
+const listeners = []
+ws.addEventListener("message", (e) => {
+  const msg = JSON.parse(e.data)
+  if (msg.id && pending.has(msg.id)) {
+    const { resolve, reject } = pending.get(msg.id)
+    pending.delete(msg.id)
+    if (msg.error) reject(new Error(msg.error.message))
+    else resolve(msg.result)
+  } else if (msg.method) listeners.forEach((l) => l(msg))
+})
+const send = (method, params = {}) =>
+  new Promise((resolve, reject) => {
+    const id = ++seq
+    pending.set(id, { resolve, reject })
+    ws.send(JSON.stringify({ id, method, params }))
+  })
+const consoleErrors = []
+let currentPath = "about:blank"
+listeners.push((m) => {
+  if (m.method === "Runtime.exceptionThrown") consoleErrors.push(`[${currentPath}] ${m.params.exceptionDetails?.exception?.description?.split("\n")[0]}`)
+  if (m.method === "Log.entryAdded" && m.params.entry.level === "error") consoleErrors.push(`[${currentPath}] ${m.params.entry.text} ${m.params.entry.url ?? ""}`)
+})
+await send("Page.enable")
+await send("Runtime.enable")
+await send("Log.enable")
+await send("DOM.enable")
+
+const evaluate = async (expr) => {
+  const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+  return r.result.value
+}
+const waitFor = async (expr, timeout = 20000) => {
+  const end = Date.now() + timeout
+  while (Date.now() < end) {
+    try {
+      const v = await evaluate(expr)
+      if (v) return v
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  return null
+}
+const goto = async (path) => {
+  currentPath = path
+  await send("Page.navigate", { url: `${BASE}${path}` })
+  await waitFor(`document.readyState === "complete" && location.href.startsWith(${JSON.stringify(BASE)})`)
+  await new Promise((r) => setTimeout(r, 400))
+}
+const viewport = (width, height = 900, mobile = false) =>
+  send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile })
+const shot = async (name, full = false) => {
+  await new Promise((r) => setTimeout(r, 900))
+  const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 60, captureBeyondViewport: full })
+  writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(data, "base64"))
+}
+const text = () => evaluate("document.body.innerText")
+const fill = (selector, value) =>
+  evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) throw new Error("missing ${selector.replace(/"/g, "'")}");
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    el.focus();
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(el, ${JSON.stringify(value)});
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    el.blur();
+    return true;
+  })()`)
+const clickText = (tag, label) =>
+  evaluate(`(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find((b) => b.innerText.trim() === ${JSON.stringify(label)} || b.getAttribute("aria-label") === ${JSON.stringify(label)});
+    if (!el) return false; el.click(); return true;
+  })()`)
+
+const original = (await rest("/rest/v1/site_settings?select=whatsapp_number"))[0]
+const outsider = { email: "e2e-visitor@parmar.local", password: "visitor-pass-123" }
+const E2E_PHONE = "9810012345"
+
+try {
+  // ---------------- Public pages: screenshots ----------------
+  for (const [w, h, mobile] of [[1440, 900, false], [768, 1024, false], [375, 812, true]]) {
+    await viewport(w, h, mobile)
+    await goto("/")
+    await shot(`home-${w}`)
+    await goto("/properties")
+    await shot(`properties-${w}`)
+    await goto("/properties/demo-4-bhk-villa-dlf-phase-5-gurgaon")
+    await shot(`detail-${w}`)
+  }
+  await viewport(1440, 900)
+
+  // WhatsApp link on the detail page carries the real data
+  await goto("/properties/demo-4-bhk-villa-dlf-phase-5-gurgaon")
+  const settings = await rest("/rest/v1/site_settings?select=whatsapp_number")
+  const waHref = await evaluate(`[...document.querySelectorAll("a[href*='wa.me']")].map(a => a.href)[0] ?? null`)
+  check("detail: WhatsApp link (only if a number is set in settings)", settings[0].whatsapp_number ? waHref?.includes("4%20BHK") : waHref === null, waHref ?? "no number configured yet → no WhatsApp button")
+
+  // Filters
+  await goto("/properties?listing=rent")
+  const rentText = await text()
+  check("filter listing=rent shows rentals only", rentText.includes("Bright 2 BHK Apartment for Rent") && !rentText.includes("4 BHK Designer Villa"))
+  await goto("/properties?q=golf")
+  const golf = await text()
+  check("search q=golf", golf.includes("3 BHK Apartment with Golf Course Views") && !golf.includes("Bright 2 BHK"))
+
+  // ---------------- Non-admin is rejected ----------------
+  await rest("/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ ...outsider, email_confirm: true }) })
+  await goto("/admin/login")
+  await fill('input[name="email"]', outsider.email)
+  await fill('input[name="password"]', outsider.password)
+  await clickText("button", "Sign in")
+  check("non-admin login rejected", await waitFor(`document.body.innerText.includes("not authorised")`))
+  await goto("/admin")
+  check("non-admin was signed out (bounced to login)", (await evaluate("location.pathname")) === "/admin/login")
+
+  // ---------------- Admin login ----------------
+  await fill('input[name="email"]', env.ADMIN_EMAIL)
+  await fill('input[name="password"]', env.ADMIN_PASSWORD)
+  await clickText("button", "Sign in")
+  check("admin login → dashboard", await waitFor(`location.pathname === "/admin" && document.body.innerText.includes("Total listings")`))
+  await shot("admin-dashboard-1440")
+
+  // ---------------- Create property ----------------
+  await goto("/admin/properties/new")
+  await fill('input[name="title"]', "E2E Test Penthouse")
+  await fill('textarea[name="description"]', "A test listing created by the automated end-to-end check. It has a terrace.")
+  await fill('input[name="price"]', "12500000")
+  await fill('input[name="city"]', "Gurgaon")
+  await fill('input[name="locality"]', "Sector 42")
+  const slug = await evaluate(`document.querySelector('input[name="slug"]').value`)
+  check("slug auto-generated from title + locality", slug === "e2e-test-penthouse-sector-42", slug)
+  check("price shown in words", (await text()).includes("1.25 Crore"))
+  await clickText("button", "Save & add photos")
+  const editPath = await waitFor(`location.pathname.endsWith("/edit") && location.pathname`)
+  check("create → redirected to edit#photos", !!editPath, editPath ?? "")
+  const propertyId = editPath?.split("/")[3]
+  const row = (await rest(`/rest/v1/properties?id=eq.${propertyId}&select=is_published,price,slug`))[0]
+  check("saved as draft with numeric price", row && row.is_published === false && Number(row.price) === 12500000, JSON.stringify(row))
+
+  // ---------------- Upload 2 photos ----------------
+  const { root } = await send("DOM.getDocument")
+  const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: '#photos input[type="file"]' })
+  await send("DOM.setFileInputFiles", { nodeId, files: [PHOTO1, PHOTO2] })
+  check("2 photos uploaded and shown", await waitFor(`document.querySelectorAll("#photos ul li img").length === 2`, 40000))
+  const imgs = await rest(`/rest/v1/property_images?property_id=eq.${propertyId}&select=id,storage_path,sort_order,blur_data_url,width&order=sort_order`)
+  check("2 image rows with blur + dimensions", imgs.length === 2 && imgs.every((i) => i.blur_data_url?.startsWith("data:image/") && i.width > 0), imgs.map((i) => i.storage_path).join(", "))
+
+  // Set second as cover → reorder RPC
+  await clickText("button", "Set as cover")
+  await new Promise((r) => setTimeout(r, 1500))
+  const reordered = await rest(`/rest/v1/property_images?property_id=eq.${propertyId}&select=id&order=sort_order`)
+  check("'Set as cover' reorders in the DB", reordered[0]?.id === imgs[1].id)
+
+  // ---------------- Publish from the form ----------------
+  const PUBLISHED = `[...document.querySelectorAll('[role="switch"]')].find(s => s.closest('[data-slot="form-item"]')?.innerText.includes("Published"))`
+  check("Published switch enabled once photos exist", await waitFor(`(${PUBLISHED})?.disabled === false`))
+  await evaluate(`(${PUBLISHED}).click()`)
+  check("toggling Published marks the form dirty", await waitFor(`!document.querySelector('[inert] button[type="submit"]') && (${PUBLISHED}).getAttribute("aria-checked") === "true"`))
+  await clickText("button", "Save changes")
+  check("publish + save → toast", await waitFor(`document.body.innerText.includes("Changes saved")`))
+  await new Promise((r) => setTimeout(r, 800))
+  await shot("admin-edit-1440", true)
+  await viewport(375, 812, true)
+  await shot("admin-edit-375")
+  await viewport(1440, 900)
+
+  // Public page now live
+  const pub = await fetch(`${BASE}/properties/${slug}`)
+  const pubHtml = await pub.text()
+  check("published property is live on the public site", pub.status === 200 && pubHtml.includes("E2E Test Penthouse") && !pubHtml.includes('content="noindex"'))
+  const list = await (await fetch(`${BASE}/properties?q=penthouse`)).text()
+  check("appears in /properties search", list.includes("E2E Test Penthouse"))
+
+  // ---------------- Enquiry from the property page ----------------
+  await goto(`/properties/${slug}`)
+  await fill('input[name="name"]', "E2E Visitor")
+  await fill('input[name="phone"]', E2E_PHONE)
+  await fill('textarea[name="message"]', "Is the terrace private?")
+  await clickText("button", "Send enquiry")
+  await waitFor(`document.body.innerText.toLowerCase().includes("thank")`)
+  const enq = await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}&select=property_id,source,status`)
+  check("enquiry stored, linked to the property", enq[0]?.property_id === propertyId && enq[0]?.source === "property", JSON.stringify(enq[0]))
+  await goto("/admin/enquiries")
+  check("enquiry visible in admin inbox", (await text()).includes("E2E Visitor"))
+  await clickText("button", "Mark handled")
+  await new Promise((r) => setTimeout(r, 1500))
+  const handled = await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}&select=status`)
+  check("mark handled", handled[0]?.status === "handled")
+  await shot("admin-enquiries-1440")
+
+  // ---------------- Duplicate slug ----------------
+  await goto("/admin/properties/new")
+  await fill('input[name="title"]', "E2E Test Penthouse")
+  await fill('textarea[name="description"]', "Duplicate to check the friendly slug error message.")
+  await fill('input[name="city"]', "Gurgaon")
+  await fill('input[name="locality"]', "Sector 42")
+  await clickText("button", "Save & add photos")
+  check("duplicate slug → friendly error", await waitFor(`document.body.innerText.includes("already used")`))
+
+  // ---------------- Unpublish → not found ----------------
+  await goto("/admin/properties?q=penthouse")
+  await shot("admin-properties-1440")
+  await evaluate(`document.querySelector('[role="switch"][aria-checked="true"]').click()`)
+  await waitFor(`document.body.innerText.includes("Unpublished")`)
+  const gone = await (await fetch(`${BASE}/properties/${slug}`)).text()
+  check("unpublished → public page shows not-found + noindex", gone.includes('content="noindex"') && !gone.includes("Is the terrace private"))
+
+  // ---------------- Delete → files removed ----------------
+  // Radix menus open on pointerdown (a bare .click() does nothing)
+  await evaluate(`(() => { const b = document.querySelector('button[aria-label="Actions for E2E Test Penthouse"]'); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); return true })()`)
+  await waitFor(`[...document.querySelectorAll('[role="menuitem"]')].some(m => m.innerText.includes("Delete"))`)
+  await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].find(m => m.innerText.includes("Delete")).click()`)
+  await waitFor(`!!document.querySelector('[role="alertdialog"]')`)
+  await clickText("button", "Delete property")
+  check("delete → toast", await waitFor(`document.body.innerText.includes("was deleted")`))
+  const leftRows = await rest(`/rest/v1/properties?id=eq.${propertyId}&select=id`)
+  const leftFiles = await rest(`/storage/v1/object/list/property-images`, { method: "POST", body: JSON.stringify({ prefix: `properties/${propertyId}`, limit: 10 }) })
+  check("row and storage files removed", leftRows.length === 0 && Array.isArray(leftFiles) && leftFiles.length === 0, `files left: ${JSON.stringify(leftFiles)}`)
+
+  // ---------------- Settings save ----------------
+  await goto("/admin/settings")
+  // Radix tabs activate on mousedown
+  await evaluate(`(() => { const t = [...document.querySelectorAll('[role="tab"]')].find(t => t.innerText.trim() === "Contact"); t.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })); return true })()`)
+  await waitFor(`!!document.querySelector('input[name="whatsapp_number"]')`)
+  await fill('input[name="whatsapp_number"]', "+91 98100 00000")
+  await clickText("button", "Save settings")
+  check("settings save", await waitFor(`document.body.innerText.includes("Settings saved")`))
+  // Stale-while-revalidate may serve one stale copy; poll a few times. Every response must be a 200.
+  const statuses = []
+  let fresh = false
+  for (let i = 0; i < 8 && !fresh; i++) {
+    const r = await fetch(`${BASE}/properties/demo-4-bhk-villa-dlf-phase-5-gurgaon`)
+    statuses.push(r.status)
+    fresh = r.status === 200 && (await r.text()).includes("wa.me/919810000000")
+    if (!fresh) await new Promise((r) => setTimeout(r, 1000))
+  }
+  check("listing page picks up the new WhatsApp number (updateTag)", fresh && statuses.every((c) => c === 200), `statuses ${statuses.join(",")}`)
+  const others = await Promise.all(["/", "/properties", "/about", "/contact", "/properties/demo-3-bhk-apartment-golf-course-road-gurgaon"].map(async (p) => `${p}:${(await fetch(BASE + p)).status}`))
+  check("other pages still 200 after the settings change", others.every((o) => o.endsWith(":200")), others.join(" "))
+  await shot("admin-settings-1440")
+
+  // Put the setting back through the UI, so the public pages' cache is invalidated too
+  await fill('input[name="whatsapp_number"]', original.whatsapp_number ?? "")
+  await clickText("button", "Save settings")
+  check("setting restored", await waitFor(`document.body.innerText.includes("Settings saved")`))
+
+  // ---------------- Reduced motion: content visible ----------------
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
+  await goto("/")
+  await evaluate("window.scrollTo(0, document.body.scrollHeight)")
+  await new Promise((r) => setTimeout(r, 800))
+  const hidden = await evaluate(`[...document.querySelectorAll("main *")].filter(el => el.children.length === 0 && el.innerText?.trim() && getComputedStyle(el).opacity === "0").length`)
+  check("reduced motion: no text left invisible", hidden === 0, `${hidden} invisible text nodes`)
+} catch (e) {
+  check("script crashed", false, e.stack)
+} finally {
+  // The unsaved-changes guard firing when the script leaves a dirty form is expected, not an error.
+  const realErrors = consoleErrors.filter((e) => !e.includes("beforeunload"))
+  check("no uncaught browser errors", realErrors.length === 0, realErrors.slice(0, 12).join(" | "))
+  check("unsaved-changes guard fired when leaving the dirty form", consoleErrors.some((e) => e.includes("beforeunload")))
+  ws.close()
+  const exited = new Promise((r) => chrome.once("exit", r))
+  chrome.kill()
+  await exited
+  rmSync(PROFILE, { recursive: true, force: true })
+  // Restore what the run changed. The test listing deletes itself in the "Delete" step; if the run
+  // crashed before that, remove it here (files first, then the row).
+  for (const p of (await rest("/rest/v1/properties?slug=like.e2e-*&select=id")) ?? []) {
+    const files = await rest("/storage/v1/object/list/property-images", { method: "POST", body: JSON.stringify({ prefix: `properties/${p.id}`, limit: 100 }) })
+    const prefixes = (files ?? []).map((f) => `properties/${p.id}/${f.name}`)
+    if (prefixes.length) await rest("/storage/v1/object/property-images", { method: "DELETE", body: JSON.stringify({ prefixes }) })
+    await rest(`/rest/v1/properties?id=eq.${p.id}`, { method: "DELETE" })
+  }
+  await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}`, { method: "DELETE" })
+  // Fallback only (a crash before the UI restore): a direct write skips cache invalidation, so the
+  // public pages may show the test number until their cache expires or the server restarts.
+  const now = (await rest("/rest/v1/site_settings?select=whatsapp_number"))[0]
+  if (now.whatsapp_number !== original.whatsapp_number)
+    await rest("/rest/v1/site_settings?id=eq.true", { method: "PATCH", body: JSON.stringify({ whatsapp_number: original.whatsapp_number }) })
+  const users = await rest("/auth/v1/admin/users?per_page=1000")
+  for (const u of users?.users?.filter((u) => u.email === outsider.email) ?? []) await rest(`/auth/v1/admin/users/${u.id}`, { method: "DELETE" })
+  const failed = results.filter((r) => !r.ok).length
+  console.log(`\n${results.length - failed}/${results.length} checks passed`)
+  process.exit(failed ? 1 : 0)
+}

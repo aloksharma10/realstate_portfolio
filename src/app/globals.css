@@ -1,0 +1,217 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Design tokens — single source of truth (structure ported from lorrigo-v2 packages/ui globals.css).
+ * Change the brand here; every component reads these variables.
+ *
+ * Contrast notes (WCAG AA, on --background #FAFAF7):
+ *   --primary navy #172B4D ............ 13.5:1  — headings, buttons
+ *   --muted-foreground #6B6B6B ........  4.7:1  — the brief's #777 is 4.3:1 and fails AA
+ *   --gold #C6A15B .................... 2.3:1  — DECORATIVE ONLY on light backgrounds (rules, icons on navy,
+ *                                                  gold buttons with navy text = 5.8:1)
+ *   --gold-ink #8A6A2F ................ 4.8:1  — use this for gold-coloured *text* on light backgrounds
+ */
+:root {
+  --background: #fafaf7;
+  --foreground: #252525;
+  --card: #ffffff;
+  --card-foreground: #252525;
+  --popover: #ffffff;
+  --popover-foreground: #252525;
+  --primary: #172b4d;
+  --primary-foreground: #fafaf7;
+  --secondary: #f1efe8;
+  --secondary-foreground: #172b4d;
+  --muted: #f2f1ec;
+  --muted-foreground: #6b6b6b;
+  /* shadcn semantics: "accent" is the hover/selected surface in menus, not the brand gold. */
+  --accent: #f1efe8;
+  --accent-foreground: #172b4d;
+  --destructive: #b42318;
+  --border: #e6e3da;
+  --input: #d9d5c8;
+  --ring: #172b4d;
+
+  /* Brand extras */
+  --gold: #c6a15b;
+  --gold-ink: #8a6a2f;
+  --gold-foreground: #172b4d;
+  --navy-deep: #0f1e36;
+  --success: #1e7a4c;
+
+  /* Sharper corners read as more premium than lorrigo's 10px app radius. */
+  --radius: 0.25rem;
+
+  --shadow-soft: 0 1px 2px rgb(23 43 77 / 0.04), 0 4px 12px rgb(23 43 77 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(23 43 77 / 0.05), 0 18px 40px -12px rgb(23 43 77 / 0.22);
+
+  --header-height: 4.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-navy-deep: var(--navy-deep);
+  --color-success: var(--success);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* shadcn primitives use font-heading for dialog/card titles: keep UI titles in the sans face. */
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), ui-serif, Georgia, serif;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+}
+
+/* Motion tokens. Hero animations are CSS so they run at first paint, before hydration. */
+@theme {
+  --animate-ken-burns: ken-burns 22s ease-out both;
+  --animate-ping-soft: ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-rise: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes ken-burns {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+
+  @keyframes ping-soft {
+    75%,
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+}
+
+/* Fluid editorial type scale */
+@utility text-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+
+@utility text-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+@utility text-subtitle {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
+  line-height: 1.15;
+}
+
+/* Small tracked uppercase label above section titles */
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Thin gold hairline used as a section ornament */
+@utility hairline {
+  display: block;
+  height: 1px;
+  width: 3.5rem;
+  background: var(--gold);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    /* Cormorant defaults to old-style figures, where 1 and 0 read as "I" and "o" in prices and stats.
+       font-feature-settings (not font-variant-numeric) so utilities like tabular-nums don't reset it. */
+    font-feature-settings: "lnum" 1;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .animate-rise,
+    .animate-ken-burns,
+    .animate-ping-soft {
+      animation: none !important;
+    }
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--gold);
+    color: var(--gold-foreground);
+  }
+}

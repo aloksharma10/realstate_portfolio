@@ -1,0 +1,2 @@
+-- Intentionally empty. Required config lives in migrations; demo listings come from scripts/seed-demo.ts
+-- (they need Storage uploads, which SQL cannot do).

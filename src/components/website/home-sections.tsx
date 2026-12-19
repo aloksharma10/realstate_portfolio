@@ -1,0 +1,193 @@
+import Image from "next/image"
+import Link from "next/link"
+import { ArrowRight, Award, Building2, Headset, Phone, ShieldCheck, type LucideIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { CountUp } from "@/components/motion/count-up"
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal"
+import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
+import { storageUrl } from "@/lib/supabase/env"
+import { BrandText } from "@/components/shared/brand-text"
+import type { PageContent } from "@/lib/validations/settings"
+import { SectionHeading } from "./section-heading"
+
+export const FEATURE_ICONS: LucideIcon[] = [ShieldCheck, Award, Building2, Headset]
+
+export function AboutSection({
+  companyName,
+  description,
+  imagePath,
+  stats,
+}: {
+  companyName: string
+  description: string | null
+  imagePath: string | null
+  stats: PageContent["stats"]
+}) {
+  const src = storageUrl(imagePath) ?? "/images/about-demo.jpg"
+  return (
+    <section aria-labelledby="about-heading" className="py-24 md:py-32">
+      <div className="container-page grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+        <Reveal className="relative">
+          <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[5/4] lg:aspect-[4/5]">
+            <Image src={src} alt={`${companyName} — interiors from our portfolio`} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          </div>
+          <div aria-hidden className="absolute -right-4 -bottom-4 -z-10 hidden h-2/3 w-2/3 border border-gold/60 md:block" />
+        </Reveal>
+        <div>
+          <Reveal className="space-y-6">
+            <p className="eyebrow flex items-center gap-3">
+              <span aria-hidden className="hairline w-8" />
+              About us
+            </p>
+            <h2 id="about-heading" className="text-title text-primary">
+              A considered approach to buying, selling and renting property
+            </h2>
+            {description ? (
+              <div className="space-y-4 text-base leading-relaxed text-muted-foreground md:text-lg">
+                {description.split(/\n{2,}/).map((para) => (
+                  <p key={para.slice(0, 32)}>
+                    <BrandText text={para} name={companyName} />
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            <Button asChild variant="outline" size="lg" className="mt-2">
+              <Link href="/about">
+                Our story <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </Reveal>
+          {stats.length ? (
+            <Stagger as="ul" className="mt-12 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3">
+              {stats.map((s) => (
+                <StaggerItem as="li" key={s.label} className="bg-background p-6">
+                  <CountUp value={s.value} className="block font-display text-4xl text-primary md:text-5xl" />
+                  <span className="mt-2 block text-sm text-muted-foreground">{s.label}</span>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function WhyChooseUs({ items }: { items: PageContent["why_choose_us"] }) {
+  if (!items.length) return null
+  return (
+    <section aria-labelledby="why-heading" className="bg-secondary/70 py-24 md:py-32">
+      <div className="container-page">
+        <SectionHeading
+          eyebrow="Why choose us"
+          title="Advice you can trust, from first visit to handover"
+          align="center"
+          className="mb-16"
+        />
+        <Stagger as="ul" className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((item, i) => {
+            const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length]
+            return (
+              <StaggerItem
+                as="li"
+                key={item.title}
+                className="group bg-background p-8 transition-colors duration-500 hover:bg-primary"
+              >
+                <span className="grid size-12 place-items-center border border-gold/50 text-gold-ink transition-colors duration-500 group-hover:border-gold group-hover:text-gold">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <h3 className="mt-6 font-display text-2xl text-primary transition-colors duration-500 group-hover:text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground transition-colors duration-500 group-hover:text-white/70">
+                  {item.description}
+                </p>
+              </StaggerItem>
+            )
+          })}
+        </Stagger>
+      </div>
+    </section>
+  )
+}
+
+/** Only rendered when the owner has added real testimonials in Settings — none are ever invented. */
+export function Testimonials({ items }: { items: PageContent["testimonials"] }) {
+  if (!items.length) return null
+  return (
+    <section aria-labelledby="testimonials-heading" className="py-24 md:py-32">
+      <div className="container-page">
+        <SectionHeading eyebrow="Client stories" title="What our clients say" align="center" className="mb-16" />
+        <Stagger as="ul" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          {items.slice(0, 6).map((t) => (
+            <StaggerItem as="li" key={t.name + t.quote.slice(0, 20)}>
+              <figure className="flex h-full flex-col border border-border/70 bg-card p-8">
+                <span aria-hidden className="font-display text-6xl leading-none text-gold">
+                  &ldquo;
+                </span>
+                <blockquote className="-mt-4 flex-1 font-display text-xl leading-relaxed text-primary">{t.quote}</blockquote>
+                <figcaption className="mt-6 border-t border-border/70 pt-5">
+                  <span className="block font-medium text-foreground">{t.name}</span>
+                  {t.location ? <span className="text-sm text-muted-foreground">{t.location}</span> : null}
+                </figcaption>
+              </figure>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
+    </section>
+  )
+}
+
+export function ContactBand({
+  whatsappHref,
+  phoneHref,
+  phone,
+}: {
+  whatsappHref: string | null
+  phoneHref: string | null
+  phone: string | null
+}) {
+  return (
+    <section aria-labelledby="cta-heading" className="relative overflow-hidden bg-primary py-24 text-white md:py-28">
+      <div aria-hidden className="absolute -top-32 -right-32 size-96 rounded-full border border-gold/20" />
+      <div aria-hidden className="absolute -bottom-40 -left-24 size-[28rem] rounded-full border border-gold/10" />
+      <Reveal className="relative container-page flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl space-y-5">
+          <p className="eyebrow flex items-center gap-3 text-gold">
+            <span aria-hidden className="hairline w-8" />
+            Let&apos;s talk
+          </p>
+          <h2 id="cta-heading" className="text-title text-white">
+            Looking for something specific? Tell us what you need.
+          </h2>
+          <p className="text-lg text-white/70">
+            Share your budget and preferred location — we will shortlist properties that fit.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {whatsappHref ? (
+            <Button asChild variant="whatsapp" size="xl">
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon className="size-5" />
+                WhatsApp us
+              </a>
+            </Button>
+          ) : null}
+          {phoneHref ? (
+            <Button asChild variant="light" size="xl">
+              <a href={phoneHref}>
+                <Phone aria-hidden />
+                {phone ?? "Call us"}
+              </a>
+            </Button>
+          ) : null}
+          <Button asChild variant="gold" size="xl">
+            <Link href="/contact">Send an enquiry</Link>
+          </Button>
+        </div>
+      </Reveal>
+    </section>
+  )
+}
