@@ -2,9 +2,13 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
+import { emi } from "../src/lib/emi.ts"
 import { formatPrice, formatPriceShort, priceInWords, formatArea } from "../src/lib/format.ts"
 import { normalizePhone, whatsappUrl, propertyEnquiryMessage } from "../src/lib/whatsapp.ts"
+import { resolveSite } from "../src/lib/site.ts"
 import { slugify, propertySlug } from "../src/lib/slug.ts"
+import { fillCompany, priceBands } from "../src/lib/validations/content.ts"
+import { parsePageContent, settingsFormSchema } from "../src/lib/validations/settings.ts"
 import { parseFilters, filtersToQuery, escapeLike } from "../src/lib/validations/filters.ts"
 
 test("price formatting uses Indian lakh/crore units", () => {
@@ -72,4 +76,78 @@ test("filter params: junk is dropped, page is clamped, defaults hidden in URLs",
   assert.equal(filtersToQuery({ city: "Gurgaon", sort: "newest", page: 1 }), "?city=Gurgaon")
   assert.equal(filtersToQuery({ sort: "price_asc", page: 2 }), "?sort=price_asc&page=2")
   assert.equal(escapeLike("50%_off"), "50\\%\\_off")
+})
+
+test("NEXT_PUBLIC_SITE: unset is the original site, a typo stops the build", () => {
+  assert.equal(resolveSite(undefined), "main")
+  assert.equal(resolveSite(""), "main")
+  assert.equal(resolveSite("second"), "second")
+  assert.throws(() => resolveSite("secnd"), /must be one of: main, second/)
+  assert.throws(() => resolveSite("toString"), /must be one of/)
+})
+
+test("loan EMI: known value, zero interest, and it repays the loan exactly", () => {
+  assert.equal(Math.round(emi(5_000_000, 8.5, 20)), 43391)
+  assert.equal(emi(1_200_000, 0, 10), 10_000)
+  assert.equal(emi(0, 8.5, 20), 0)
+  let balance = 5_000_000
+  for (let m = 0; m < 240; m++) balance = balance * (1 + 8.5 / 1200) - emi(5_000_000, 8.5, 20)
+  assert.ok(Math.abs(balance) < 1)
+})
+
+test("site content: an untouched site gets complete starting content that the admin form accepts unchanged", () => {
+  const content = parsePageContent({})
+  assert.equal(content.modern.texts.steps_title, "How it works")
+  assert.equal(content.classic.texts.contact_form_title, "Send an enquiry")
+  assert.ok(Object.values(content.modern.show).every(Boolean))
+  assert.equal(content.modern.guides.length, 5)
+  for (const g of content.modern.guides) {
+    for (const s of g.sections) assert.ok(s.text || s.points.length, `${g.slug}: ${s.heading}`)
+  }
+  const { photos, ...editable } = content
+  assert.equal(photos.villa, null)
+  const saved = settingsFormSchema.safeParse({ company_name: "X", social_links: {}, page_content: editable })
+  assert.ok(saved.success, JSON.stringify(saved.error?.issues[0]))
+  assert.deepEqual(saved.data.page_content, editable)
+})
+
+test("site content: one invalid saved value falls back alone and hides nothing else", (t) => {
+  t.mock.method(console, "error", () => {})
+  const content = parsePageContent({
+    mission: "Ours",
+    modern: { texts: { steps_title: "", faq_title: "Ask away" }, faqs: [], services: [{ title: "x", href: "javascript:alert(1)" }] },
+  })
+  assert.equal(content.mission, "Ours")
+  assert.equal(content.modern.texts.steps_title, "How it works")
+  assert.equal(content.modern.texts.faq_title, "Ask away")
+  assert.deepEqual(content.modern.faqs, []) // emptied on purpose stays empty
+  assert.equal(content.modern.services.length, 3)
+})
+
+test("site content: unsafe links and clashing guide addresses are refused, new guides get an address", () => {
+  const save = (modern: object) => settingsFormSchema.safeParse({ company_name: "X", social_links: {}, page_content: { modern, classic: {} } })
+  for (const href of ["javascript:alert(1)", "//evil.com", "/\\evil.com", "http://x.com", "contact"]) {
+    assert.equal(save({ popular: [{ label: "x", href }] }).success, false, href)
+  }
+  assert.ok(save({ popular: [{ label: "x", href: "/properties?type=villa" }, { label: "y", href: "https://x.com/a" }] }).success)
+
+  const guide = (title: string, slug = "") => ({ title, slug, summary: "s", intro: "", sections: [{ heading: "h", points: ["a", " ", "b "] }] })
+  const ok = save({ guides: [guide("Home Loan Basics")] })
+  assert.equal(ok.data?.page_content.modern.guides[0].slug, "home-loan-basics")
+  assert.deepEqual(ok.data?.page_content.modern.guides[0].sections[0].points, ["a", "b"])
+  assert.deepEqual(save({ guides: [guide("Same"), guide("Other", "same")] }).error?.issues[0].path, ["page_content", "modern", "guides", 1, "slug"])
+  assert.equal(save({ guides: [guide("घर")] }).success, false)
+})
+
+test("budget buttons are made from the owner's amounts, in any order", () => {
+  assert.deepEqual(priceBands([{ amount: 10_000_000 }, { amount: 5_000_000 }, { amount: 5_000_000 }]), [
+    { label: "Under ₹50 L", max: 5_000_000 },
+    { label: "₹50 L–1 Cr", min: 5_000_000, max: 10_000_000 },
+    { label: "Above ₹1 Cr", min: 10_000_000 },
+  ])
+  assert.deepEqual(priceBands([]), [])
+})
+
+test("{company} becomes the company name, whatever characters it has", () => {
+  assert.deepEqual(fillCompany({ a: ["About {company}"] }, 'A "B" $& \\ Co'), { a: ['About A "B" $& \\ Co'] })
 })

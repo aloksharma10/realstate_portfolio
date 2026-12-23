@@ -11,14 +11,18 @@ import { BrandText } from "@/components/shared/brand-text"
 import type { PageContent } from "@/lib/validations/settings"
 import { SectionHeading } from "./section-heading"
 
+type Texts = PageContent["classic"]["texts"]
+
 export const FEATURE_ICONS: LucideIcon[] = [ShieldCheck, Award, Building2, Headset]
 
 export function AboutSection({
+  texts,
   companyName,
   description,
   imagePath,
   stats,
 }: {
+  texts: Texts
   companyName: string
   description: string | null
   imagePath: string | null
@@ -38,10 +42,10 @@ export function AboutSection({
           <Reveal className="space-y-6">
             <p className="eyebrow flex items-center gap-3">
               <span aria-hidden className="hairline w-8" />
-              About us
+              {texts.home_about_label}
             </p>
             <h2 id="about-heading" className="text-title text-primary">
-              A considered approach to buying, selling and renting property
+              {texts.home_about_title}
             </h2>
             {description ? (
               <div className="space-y-4 text-base leading-relaxed text-muted-foreground md:text-lg">
@@ -74,14 +78,14 @@ export function AboutSection({
   )
 }
 
-export function WhyChooseUs({ items }: { items: PageContent["why_choose_us"] }) {
+export function WhyChooseUs({ texts, items }: { texts: Texts; items: PageContent["why_choose_us"] }) {
   if (!items.length) return null
   return (
     <section aria-labelledby="why-heading" className="bg-secondary/70 py-24 md:py-32">
       <div className="container-page">
         <SectionHeading
-          eyebrow="Why choose us"
-          title="Advice you can trust, from first visit to handover"
+          eyebrow={texts.why_label}
+          title={texts.why_title}
           align="center"
           className="mb-16"
         />
@@ -113,12 +117,12 @@ export function WhyChooseUs({ items }: { items: PageContent["why_choose_us"] }) 
 }
 
 /** Only rendered when the owner has added real testimonials in Settings — none are ever invented. */
-export function Testimonials({ items }: { items: PageContent["testimonials"] }) {
+export function Testimonials({ texts, items }: { texts: Texts; items: PageContent["testimonials"] }) {
   if (!items.length) return null
   return (
     <section aria-labelledby="testimonials-heading" className="py-24 md:py-32">
       <div className="container-page">
-        <SectionHeading eyebrow="Client stories" title="What our clients say" align="center" className="mb-16" />
+        <SectionHeading eyebrow={texts.testimonials_label} title={texts.testimonials_title} align="center" className="mb-16" />
         <Stagger as="ul" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {items.slice(0, 6).map((t) => (
             <StaggerItem as="li" key={t.name + t.quote.slice(0, 20)}>
@@ -141,10 +145,12 @@ export function Testimonials({ items }: { items: PageContent["testimonials"] }) 
 }
 
 export function ContactBand({
+  texts,
   whatsappHref,
   phoneHref,
   phone,
 }: {
+  texts: Texts
   whatsappHref: string | null
   phoneHref: string | null
   phone: string | null
@@ -157,14 +163,12 @@ export function ContactBand({
         <div className="max-w-2xl space-y-5">
           <p className="eyebrow flex items-center gap-3 text-gold">
             <span aria-hidden className="hairline w-8" />
-            Let&apos;s talk
+            {texts.cta_label}
           </p>
           <h2 id="cta-heading" className="text-title text-white">
-            Looking for something specific? Tell us what you need.
+            {texts.cta_title}
           </h2>
-          <p className="text-lg text-white/70">
-            Share your budget and preferred location — we will shortlist properties that fit.
-          </p>
+          {texts.cta_text ? <p className="text-lg text-white/70">{texts.cta_text}</p> : null}
         </div>
         <div className="flex flex-wrap gap-3">
           {whatsappHref ? (

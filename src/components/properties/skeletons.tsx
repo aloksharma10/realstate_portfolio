@@ -29,7 +29,7 @@ export function GridSkeleton({ count = 6 }: { count?: number }) {
 
 export function DetailSkeleton() {
   return (
-    <div className="container-page pt-[calc(var(--header-height)+2rem)] pb-24">
+    <div className="container-page pt-[calc(var(--header-offset)+2rem)] pb-24">
       <Skeleton className="h-4 w-48" />
       <Skeleton className="mt-6 h-12 w-2/3" />
       <div className="mt-8 grid h-[28rem] grid-cols-4 grid-rows-2 gap-2">

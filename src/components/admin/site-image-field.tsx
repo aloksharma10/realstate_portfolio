@@ -11,11 +11,13 @@ import { Progress } from "@/components/ui/progress"
 import { createSiteUploadUrl } from "@/lib/actions/images"
 import { setSiteImage } from "@/lib/actions/settings"
 import { prepareImage, uploadWithProgress } from "@/lib/image-compress"
+import type { SiteKey } from "@/lib/site"
 import { storageUrl } from "@/lib/supabase/env"
 import type { SiteImageField as Field } from "@/lib/validations/settings"
 
 /** Logo / hero / about image. Saved immediately on upload (not with the text form), replacing the old file. */
 export function SiteImageField({
+  site,
   field,
   label,
   hint,
@@ -24,6 +26,7 @@ export function SiteImageField({
   className,
   fit = "cover",
 }: {
+  site: SiteKey
   field: Field
   label: string
   hint: string
@@ -47,7 +50,7 @@ export function SiteImageField({
       const ticket = await createSiteUploadUrl({ contentType: prepared.contentType, size: prepared.blob.size })
       if (!ticket.ok) throw new Error(ticket.error)
       await uploadWithProgress(ticket.data.signedUrl, prepared.blob, setProgress)
-      const res = await setSiteImage({ field, path: ticket.data.path })
+      const res = await setSiteImage({ site, field, path: ticket.data.path })
       if (!res.ok) throw new Error(res.error)
       toast.success(`${label} updated.`)
       if (res.warning) toast.warning(res.warning)
@@ -60,7 +63,7 @@ export function SiteImageField({
 
   async function remove() {
     setBusy("removing")
-    const res = await setSiteImage({ field, path: null })
+    const res = await setSiteImage({ site, field, path: null })
     setBusy(null)
     if (!res.ok) toast.error(res.error)
     else toast.success(`${label} removed.`)

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(50);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (inserted as the migration owner, so RLS does not apply here)
@@ -89,6 +89,18 @@ select is_empty(
   $$ update public.site_settings set company_name = 'Hacked' returning id $$,
   'anon: cannot change settings'
 );
+select throws_ok(
+  $$ insert into public.site_settings (id, company_name) values ('second', 'Hacked') $$,
+  '42501', null, 'anon: cannot create settings for a site'
+);
+select lives_ok(
+  $$ insert into public.enquiries (name, phone, site) values ('Meera', '9810000003', 'second') $$,
+  'anon: can send an enquiry from the second site'
+);
+select throws_ok(
+  $$ insert into public.enquiries (name, phone, site) values ('Meera', '9810000004', 'unknown') $$,
+  '23514', null, 'anon: an unknown site is rejected'
+);
 select is_empty($$ select user_id from public.admin_users $$, 'anon: cannot list admins');
 select throws_ok(
   $$ insert into public.admin_users (user_id) values ('aaaaaaaa-0000-4000-8000-000000000002') $$,
@@ -129,6 +141,10 @@ select is_empty($$ select id from public.enquiries $$, 'non-admin: cannot read e
 select is_empty(
   $$ update public.site_settings set company_name = 'Hacked' returning id $$,
   'non-admin: cannot change settings'
+);
+select throws_ok(
+  $$ insert into public.site_settings (id, company_name) values ('second', 'Hacked') $$,
+  '42501', null, 'non-admin: cannot create settings for a site'
 );
 select is_empty($$ select user_id from public.admin_users $$, 'non-admin: has no admin row');
 select throws_ok(
@@ -183,6 +199,28 @@ select isnt_empty(
 select isnt_empty(
   $$ update public.site_settings set phone = '+91 98100 00000' returning id $$,
   'admin: can change settings'
+);
+select results_eq(
+  $$ select phone, site from public.enquiries where phone in ('9810000000', '9810000003') order by phone $$,
+  $$ values ('9810000000', 'main'), ('9810000003', 'second') $$,
+  'admin: sees which site each enquiry came from'
+);
+select throws_ok(
+  $$ insert into public.site_settings (id) values ('second') $$,
+  '23502', null, 'admin: a new site needs its own company name'
+);
+select lives_ok(
+  $$ insert into public.site_settings (id, company_name, phone) values ('second', 'Second Co', '+91 90000 00000')
+     on conflict (id) do update set company_name = excluded.company_name, phone = excluded.phone $$,
+  'admin: can save the second site''s settings'
+);
+select isnt_empty(
+  $$ select 1 from public.site_settings where id = 'main' and company_name <> 'Second Co' and phone = '+91 98100 00000' $$,
+  'admin: saving the second site leaves the main site alone'
+);
+select throws_ok(
+  $$ insert into public.site_settings (id, company_name) values ('third', 'Third Co') $$,
+  '23514', null, 'admin: only known sites can have settings'
 );
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name) values ('property-images', 'site/admin-upload.webp') $$,

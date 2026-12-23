@@ -9,13 +9,13 @@ import { PROPERTY_TYPE_LABELS } from "@/lib/constants"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 import { NAV_LINKS } from "./nav-links"
 
-const SOCIAL_LABELS = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", linkedin: "LinkedIn", x: "X" } as const
+export const SOCIAL_LABELS = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", linkedin: "LinkedIn", x: "X" } as const
 
 const FOOTER_TYPES = ["apartment", "villa", "independent_house", "plot", "commercial"] as const
 
 export async function SiteFooter() {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("settings")
 
   const s = await getSiteSettings()
@@ -106,7 +106,7 @@ export async function SiteFooter() {
           <p>
             © {year} <b className="font-bold">{s.company_name}</b>. All rights reserved.
           </p>
-          <p>Prices and availability are subject to change. Please confirm details before making decisions.</p>
+          <p>{s.page_content.classic.texts.footer_note}</p>
         </div>
       </div>
     </footer>

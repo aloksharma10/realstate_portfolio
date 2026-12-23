@@ -130,8 +130,7 @@ export function SiteHeaderView({
             </Button>
           ) : null}
           <MobileNav
-            companyName={companyName}
-            logoPath={logoPath}
+            logo={<Logo name={companyName} logoPath={logoPath} />}
             whatsappHref={whatsappHref}
             phoneHref={phoneHref}
             phoneLabel={phoneLabel}

@@ -3,29 +3,38 @@ import { Suspense } from "react"
 import { cacheLife, cacheTag } from "next/cache"
 
 import { MotionProvider } from "@/components/motion/motion-provider"
+import { ModernFooter } from "@/components/modern/site-footer"
+import { ModernHeader, ModernHeaderView } from "@/components/modern/site-header"
 import { SiteHeader, SiteHeaderView } from "@/components/website/site-header"
 import { SiteFooter } from "@/components/website/site-footer"
 import { WhatsAppFab } from "@/components/website/whatsapp-fab"
+import { FALLBACK } from "@/lib/content-defaults"
 import { getSiteSettings } from "@/lib/data/settings"
 import { absoluteUrl, metaDescription } from "@/lib/seo"
+import { IS_MODERN, LAYOUT } from "@/lib/site"
 import { storageUrl } from "@/lib/supabase/env"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 
+const [Header, HeaderView, Footer] = IS_MODERN
+  ? [ModernHeader, ModernHeaderView, ModernFooter]
+  : [SiteHeader, SiteHeaderView, SiteFooter]
+
 export async function generateMetadata(): Promise<Metadata> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("settings")
   const s = await getSiteSettings()
-  const description = metaDescription(s.hero_description ?? s.about_description, `${s.company_name} — property portfolio.`)
+  const { seo_tagline } = s.page_content[LAYOUT].texts
+  const description = metaDescription(s.hero_description || s.about_description || FALLBACK[LAYOUT].hero_description, `${s.company_name} — property portfolio.`)
   return {
-    title: { default: `${s.company_name} — Homes, Villas & Commercial Property`, template: `%s | ${s.company_name}` },
+    title: { absolute: `${s.company_name} — ${seo_tagline}`, template: `%s | ${s.company_name}` },
     description,
     alternates: { canonical: absoluteUrl("/") },
     openGraph: {
       siteName: s.company_name,
       locale: "en_IN",
       type: "website",
-      images: [{ url: storageUrl(s.hero_image_path) ?? absoluteUrl("/images/hero-demo.jpg") }],
+      images: [{ url: storageUrl(s.hero_image_path) ?? absoluteUrl(IS_MODERN ? "/images/modern/hero.jpg" : "/images/hero-demo.jpg") }],
     },
     icons: s.logo_path ? { icon: storageUrl(s.logo_path) ?? undefined } : undefined,
   }
@@ -40,6 +49,7 @@ export default async function WebsiteLayout({ children }: LayoutProps<"/">) {
     whatsappHref: wa,
     phoneHref: telUrl(s.phone),
     phoneLabel: s.phone,
+    showGuides: s.page_content.modern.show.guides && s.page_content.modern.guides.length > 0,
   }
 
   return (
@@ -51,13 +61,14 @@ export default async function WebsiteLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       {/* usePathname() needs a Suspense boundary on routes with dynamic params (/properties/[slug]). */}
-      <Suspense fallback={<SiteHeaderView {...header} pathname={null} />}>
-        <SiteHeader {...header} />
+      <Suspense fallback={<HeaderView {...header} pathname={null} />}>
+        <Header {...header} />
       </Suspense>
-      <main id="main" className="min-h-[70dvh]">
+      {/* data-layout switches the colours, corners and type in globals.css. */}
+      <main id="main" data-layout={LAYOUT} className="min-h-[70dvh]">
         {children}
       </main>
-      <SiteFooter />
+      <Footer />
       {wa ? (
         <Suspense fallback={null}>
           <WhatsAppFab href={wa} />

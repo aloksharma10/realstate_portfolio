@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 export default function WebsiteError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className="container-page grid min-h-[70dvh] place-items-center pt-(--header-height) text-center">
+    <div className="container-page grid min-h-[70dvh] place-items-center pt-(--header-offset) text-center">
       <div className="max-w-md">
         <p className="eyebrow justify-center">Something went wrong</p>
         <h1 className="mt-4 text-title text-primary">We couldn&apos;t load this page</h1>

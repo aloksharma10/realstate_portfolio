@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { ModernAbout } from "@/components/modern/about"
 import { JsonLd } from "@/components/shared/json-ld"
 import { CountUp } from "@/components/motion/count-up"
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal"
@@ -11,6 +12,7 @@ import { SectionHeading } from "@/components/website/section-heading"
 import { ContactBand, FEATURE_ICONS, WhyChooseUs } from "@/components/website/home-sections"
 import { getSiteSettings } from "@/lib/data/settings"
 import { metaDescription, pageMetadata } from "@/lib/seo"
+import { IS_MODERN } from "@/lib/site"
 import { agentSchema } from "@/lib/structured-data"
 import { storageUrl } from "@/lib/supabase/env"
 import { BrandText } from "@/components/shared/brand-text"
@@ -26,16 +28,19 @@ export async function generateMetadata() {
 }
 
 export default async function AboutPage() {
+  if (IS_MODERN) return <ModernAbout />
+
   const s = await getSiteSettings()
   const c = s.page_content
+  const { texts } = c.classic
   const paragraphs = (s.about_description ?? "").split(/\n{2,}/).filter(Boolean)
 
   return (
     <>
       <JsonLd data={agentSchema(s)} />
       <PageHeader
-        eyebrow="About us"
-        title={<BrandText text={`The story behind ${s.company_name}`} name={s.company_name} />}
+        eyebrow={texts.about_label}
+        title={<BrandText text={texts.about_title} name={s.company_name} />}
         crumbs={[{ name: "Home", href: "/" }, { name: "About Us" }]}
       />
 
@@ -44,9 +49,9 @@ export default async function AboutPage() {
           <Reveal className="space-y-6">
             <p className="eyebrow flex items-center gap-3">
               <span aria-hidden className="hairline w-8" />
-              Who we are
+              {texts.about_story_label}
             </p>
-            <h2 className="text-title text-primary">Real estate advice built on trust</h2>
+            <h2 className="text-title text-primary">{texts.about_story_title}</h2>
             <div className="space-y-4 text-lg leading-relaxed text-muted-foreground">
               {paragraphs.length ? paragraphs.map((p) => (
                 <p key={p.slice(0, 40)}>
@@ -90,7 +95,7 @@ export default async function AboutPage() {
           <div className="container-page">
             {c.mission ? (
               <Reveal className="mx-auto max-w-3xl text-center">
-                <p className="eyebrow justify-center text-gold">Our mission</p>
+                <p className="eyebrow justify-center text-gold">{texts.about_mission_title}</p>
                 <p className="mt-6 font-display text-3xl leading-snug md:text-4xl"><BrandText text={c.mission} name={s.company_name} /></p>
               </Reveal>
             ) : null}
@@ -115,7 +120,7 @@ export default async function AboutPage() {
       {c.team.length ? (
         <section className="py-24 md:py-28">
           <div className="container-page">
-            <SectionHeading eyebrow="Our team" title="The people you'll work with" align="center" className="mb-14" />
+            <SectionHeading eyebrow={texts.about_team_label} title={texts.about_team_title} align="center" className="mb-14" />
             <Stagger as="ul" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {c.team.map((m) => (
                 <StaggerItem as="li" key={m.name} className="border border-border bg-card p-8">
@@ -132,8 +137,9 @@ export default async function AboutPage() {
         </section>
       ) : null}
 
-      <WhyChooseUs items={c.why_choose_us} />
+      <WhyChooseUs texts={texts} items={c.why_choose_us} />
       <ContactBand
+        texts={texts}
         whatsappHref={whatsappUrl(s.whatsapp_number, `Hello ${s.company_name}, I'd like to talk about a property.`)}
         phoneHref={telUrl(s.phone)}
         phone={s.phone}

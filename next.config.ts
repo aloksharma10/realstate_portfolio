@@ -24,6 +24,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  cacheLife: {
+    // Public pages. An admin edit refreshes the site it was made on straight away (updateTag). The other website
+    // sharing this database has its own cache, so it re-checks after 5 minutes; visitors never wait for that.
+    content: { stale: 300, revalidate: 300, expire: 604_800 },
+  },
   turbopack: {
     rules: {
       "*.css": {

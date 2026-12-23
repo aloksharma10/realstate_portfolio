@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { ModernListings } from "@/components/modern/listings"
 import { PropertyBrowser, ResultsArea } from "@/components/properties/property-browser"
 import { PropertyGrid } from "@/components/properties/property-grid"
 import { Pagination } from "@/components/properties/pagination"
@@ -10,22 +11,29 @@ import { PAGE_SIZE } from "@/lib/constants"
 import { getCities, searchProperties } from "@/lib/data/properties"
 import { getSiteSettings } from "@/lib/data/settings"
 import { pageMetadata } from "@/lib/seo"
+import { IS_MODERN, LAYOUT } from "@/lib/site"
 import { filtersToQuery, parseFilters } from "@/lib/validations/filters"
 import { whatsappUrl } from "@/lib/whatsapp"
 
-export const metadata = pageMetadata({
-  title: "Properties for Sale & Rent",
-  description: "Browse apartments, villas, houses, plots and commercial spaces — filter by location, type, budget and availability.",
-  path: "/properties",
-})
+export async function generateMetadata() {
+  const { texts } = (await getSiteSettings()).page_content[LAYOUT]
+  return pageMetadata({
+    title: texts.listings_title,
+    description: "Browse apartments, villas, houses, plots and commercial spaces — filter by location, type, budget and availability.",
+    path: "/properties",
+  })
+}
 
-export default function PropertiesPage({ searchParams }: PageProps<"/properties">) {
+export default async function PropertiesPage({ searchParams }: PageProps<"/properties">) {
+  if (IS_MODERN) return <ModernListings searchParams={searchParams} />
+
+  const { texts } = (await getSiteSettings()).page_content.classic
   return (
     <>
       <PageHeader
-        eyebrow="Our portfolio"
-        title="Properties for sale and rent"
-        description="Every listing is personally verified by our team. Filter by location, budget and property type."
+        eyebrow={texts.listings_label}
+        title={texts.listings_title}
+        description={texts.listings_text || undefined}
         crumbs={[{ name: "Home", href: "/" }, { name: "Properties" }]}
       />
       {/* searchParams are request data: read them inside Suspense so the page shell stays static. */}
@@ -56,7 +64,11 @@ async function Results({ searchParams }: Pick<PageProps<"/properties">, "searchP
               />
             </>
           ) : (
-            <EmptyResults whatsappHref={wa} />
+            <EmptyResults
+              title={settings.page_content.classic.texts.listings_none_title}
+              text={settings.page_content.classic.texts.listings_none_text}
+              whatsappHref={wa}
+            />
           )}
         </div>
       </ResultsArea>

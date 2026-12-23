@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { SITE_KEYS } from "../site.ts"
+import { classicSchema, CONTENT_PHOTOS, modernSchema, readTolerant, type ContentPhoto } from "./content.ts"
 
 const line = (max: number) => z.string().trim().min(1, "Required").max(max)
 const optional = (max: number) =>
@@ -20,7 +22,14 @@ export const featureSchema = z.object({ title: line(60), description: line(240) 
 export const testimonialSchema = z.object({ name: line(80), quote: line(600), location: z.string().trim().max(80).default("") })
 export const teamMemberSchema = z.object({ name: line(80), role: line(80), bio: z.string().trim().max(300).default("") })
 
-/** Repeatable homepage/about content stored in site_settings.page_content. */
+const SITE_IMAGE_PATH = /^site\/[0-9a-f-]{36}\.(webp|jpg|jpeg|png)$/
+const sitePath = z
+  .string()
+  .regex(SITE_IMAGE_PATH)
+  .nullish()
+  .transform((v) => v || null)
+
+/** Everything written on a website that is not a listing or a contact detail (site_settings.page_content). */
 export const pageContentSchema = z.object({
   stats: z.array(statSchema).max(6).default([]),
   why_choose_us: z.array(featureSchema).max(6).default([]),
@@ -28,6 +37,9 @@ export const pageContentSchema = z.object({
   mission: z.string().trim().max(1500).default(""),
   values: z.array(featureSchema).max(6).default([]),
   team: z.array(teamMemberSchema).max(12).default([]),
+  modern: modernSchema,
+  classic: classicSchema,
+  photos: z.object(Object.fromEntries(CONTENT_PHOTOS.map((k) => [k, sitePath])) as Record<ContentPhoto, typeof sitePath>).prefault({}),
 })
 export type PageContent = z.output<typeof pageContentSchema>
 
@@ -41,19 +53,16 @@ export const socialLinksSchema = z.object({
   x: httpsUrl,
 })
 
-const SITE_IMAGE_PATH = /^site\/[0-9a-f-]{36}\.(webp|jpg|jpeg|png)$/
-const sitePath = z
-  .string()
-  .regex(SITE_IMAGE_PATH)
-  .nullish()
-  .transform((v) => v || null)
-
 export const SITE_IMAGE_FIELDS = ["logo_path", "hero_image_path", "about_image_path"] as const
-export type SiteImageField = (typeof SITE_IMAGE_FIELDS)[number]
+export type SiteImageField = (typeof SITE_IMAGE_FIELDS)[number] | ContentPhoto
 
-/** Logo / hero / about images are saved the moment they are uploaded, separately from the text form. */
+/** Which website's details are being edited. */
+export const siteKeySchema = z.enum(SITE_KEYS)
+
+/** Logo, hero, about and content photos are saved the moment they are uploaded, separately from the text form. */
 export const siteImageSchema = z.object({
-  field: z.enum(SITE_IMAGE_FIELDS),
+  site: siteKeySchema,
+  field: z.enum([...SITE_IMAGE_FIELDS, ...CONTENT_PHOTOS]),
   path: z.string().regex(SITE_IMAGE_PATH).nullable(),
 })
 
@@ -81,16 +90,14 @@ export const settingsSchema = z.object({
 })
 
 /** What the settings text form saves — images go through siteImageSchema instead. */
-export const settingsFormSchema = settingsSchema.omit({ logo_path: true, hero_image_path: true, about_image_path: true })
+export const settingsFormSchema = settingsSchema
+  .omit({ logo_path: true, hero_image_path: true, about_image_path: true })
+  .extend({ page_content: pageContentSchema.omit({ photos: true }) })
 
 export type SettingsInput = z.input<typeof settingsFormSchema>
 export type SettingsData = z.output<typeof settingsFormSchema>
 
-/** Tolerant read: bad or missing JSON from the DB falls back to empty content instead of crashing pages. */
-export function parsePageContent(raw: unknown): PageContent {
-  const parsed = pageContentSchema.safeParse(raw ?? {})
-  return parsed.success ? parsed.data : pageContentSchema.parse({})
-}
+export const parsePageContent = (raw: unknown): PageContent => readTolerant(pageContentSchema, raw)
 
 export function parseSocialLinks(raw: unknown): Partial<Record<SocialKey, string>> {
   const parsed = socialLinksSchema.partial().safeParse(raw ?? {})

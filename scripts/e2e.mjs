@@ -17,12 +17,17 @@ const PHOTO1 = resolve("public/images/hero-demo.jpg")
 const PHOTO2 = resolve("public/images/about-demo.jpg")
 mkdirSync(OUT, { recursive: true })
 const PROFILE = mkdtempSync(join(tmpdir(), "e2e-chrome-")) // throwaway browser profile, removed at the end
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8")
-    .split("\n")
-    .filter((l) => l.includes("=") && !l.startsWith("#"))
-    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
-)
+// .env.local, with anything set in the shell winning (as Next does), so a hosted .env.local can be overridden.
+const env = {
+  ...Object.fromEntries(
+    readFileSync(".env.local", "utf8")
+      .split("\n")
+      .filter((l) => l.includes("=") && !l.startsWith("#"))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
+  ),
+  ...process.env,
+}
+const SITE = env.NEXT_PUBLIC_SITE || "main" // which website BASE is serving (src/lib/site.ts)
 const SB = env.NEXT_PUBLIC_SUPABASE_URL
 const SRK = env.SUPABASE_SERVICE_ROLE_KEY
 if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(SB)) {
@@ -140,7 +145,8 @@ const clickText = (tag, label) =>
     if (!el) return false; el.click(); return true;
   })()`)
 
-const original = (await rest("/rest/v1/site_settings?select=whatsapp_number"))[0]
+const original = (await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=whatsapp_number,page_content`))[0]
+if (!original) throw new Error(`Save the "${SITE}" website's company details in /admin/settings before running this.`)
 const outsider = { email: "e2e-visitor@parmar.local", password: "visitor-pass-123" }
 const E2E_PHONE = "9810012345"
 
@@ -159,7 +165,7 @@ try {
 
   // WhatsApp link on the detail page carries the real data
   await goto("/properties/demo-4-bhk-villa-dlf-phase-5-gurgaon")
-  const settings = await rest("/rest/v1/site_settings?select=whatsapp_number")
+  const settings = await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=whatsapp_number`)
   const waHref = await evaluate(`[...document.querySelectorAll("a[href*='wa.me']")].map(a => a.href)[0] ?? null`)
   check("detail: WhatsApp link (only if a number is set in settings)", settings[0].whatsapp_number ? waHref?.includes("4%20BHK") : waHref === null, waHref ?? "no number configured yet → no WhatsApp button")
 
@@ -170,6 +176,18 @@ try {
   await goto("/properties?q=golf")
   const golf = await text()
   check("search q=golf", golf.includes("3 BHK Apartment with Golf Course Views") && !golf.includes("Bright 2 BHK"))
+
+  // Written content that only the modern layout has (starting content, src/lib/content-defaults.ts)
+  if (SITE === "second") {
+    await goto("/guides/papers-to-check-before-buying")
+    check("guide page opens", (await text()).includes("Proof that the seller owns it"))
+    await goto("/properties?type=plot&max=5000000")
+    check("no results → enquiry form with the search filled in", (await evaluate(`document.querySelector("textarea[name=message]")?.value`)) === "I'm looking for: Plot up to ₹50 L.")
+    await goto("/")
+    const emiBefore = await evaluate(`document.querySelector("#emi-calculator output").textContent`)
+    await evaluate(`(() => { const el = document.querySelectorAll("#emi-calculator input[type=range]")[3]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "10"); el.dispatchEvent(new Event("input", { bubbles: true })) })()`)
+    check("EMI calculator updates", await waitFor(`document.querySelector("#emi-calculator output").textContent === "₹99,189"`), `${emiBefore} → ${await evaluate(`document.querySelector("#emi-calculator output").textContent`)}`)
+  }
 
   // ---------------- Non-admin is rejected ----------------
   await rest("/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ ...outsider, email_confirm: true }) })
@@ -246,8 +264,8 @@ try {
   await fill('textarea[name="message"]', "Is the terrace private?")
   await clickText("button", "Send enquiry")
   await waitFor(`document.body.innerText.toLowerCase().includes("thank")`)
-  const enq = await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}&select=property_id,source,status`)
-  check("enquiry stored, linked to the property", enq[0]?.property_id === propertyId && enq[0]?.source === "property", JSON.stringify(enq[0]))
+  const enq = await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}&select=property_id,source,status,site`)
+  check("enquiry stored, linked to the property and this website", enq[0]?.property_id === propertyId && enq[0]?.source === "property" && enq[0]?.site === SITE, JSON.stringify(enq[0]))
   await goto("/admin/enquiries")
   check("enquiry visible in admin inbox", (await text()).includes("E2E Visitor"))
   await clickText("button", "Mark handled")
@@ -307,10 +325,56 @@ try {
   check("other pages still 200 after the settings change", others.every((o) => o.endsWith(":200")), others.join(" "))
   await shot("admin-settings-1440")
 
+  // "Discard" is there exactly while something is unsaved. A toast would not do: an older one may still be showing.
+  const unsaved = `[...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Discard")`
+  const saveSettings = async () => (await waitFor(unsaved)) && (await clickText("button", "Save settings")) && (await waitFor(`!(${unsaved})`))
+
   // Put the setting back through the UI, so the public pages' cache is invalidated too
   await fill('input[name="whatsapp_number"]', original.whatsapp_number ?? "")
-  await clickText("button", "Save settings")
-  check("setting restored", await waitFor(`document.body.innerText.includes("Settings saved")`))
+  check("setting restored", await saveSettings())
+
+  // ---------------- Page content is edited in Settings, not in code ----------------
+  const openTab = (label) =>
+    evaluate(`(() => { const t = [...document.querySelectorAll('[role="tab"]')].find(t => t.innerText.trim() === ${JSON.stringify(label)}); t.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })); return true })()`)
+  const pageHas = async (path, wanted, present = true) => {
+    for (let i = 0; i < 8; i++) {
+      const html = await (await fetch(BASE + path)).text()
+      if (html.includes(wanted) === present) return true
+      await new Promise((r) => setTimeout(r, 1000))
+    }
+    return false
+  }
+  const heading = `[name="page_content.${SITE === "second" ? "modern" : "classic"}.texts.contact_title"]`
+  await openTab("Other pages")
+  await waitFor(`!!document.querySelector('${heading}')`)
+  const headingBefore = await evaluate(`document.querySelector('${heading}').value`)
+  await fill(heading, "E2E heading for {company}")
+  await saveSettings()
+  check("a heading changed in Settings shows on the website", await pageHas("/contact", "E2E heading for "))
+  await fill(heading, headingBefore)
+  await saveSettings()
+  check("…and changes back", await pageHas("/contact", "E2E heading for ", false))
+
+  if (SITE === "second") {
+    await openTab("Guides")
+    await waitFor(`!!document.querySelector('[name="page_content.modern.guides.0.title"]')`)
+    const n = await evaluate(`document.querySelectorAll('[name^="page_content.modern.guides."][name$=".title"]').length`)
+    const g = `page_content.modern.guides.${n}`
+    await clickText("button", "Add a guide")
+    await waitFor(`!!document.querySelector('[name="${g}.title"]')`)
+    await fill(`[name="${g}.title"]`, "E2E Home Loan Basics")
+    await fill(`[name="${g}.summary"]`, "Written by the automated check.")
+    await evaluate(`[...document.querySelector('[name="${g}.title"]').closest("fieldset").querySelectorAll("button")].find((b) => b.innerText.trim() === "Add a section").click()`)
+    await waitFor(`!!document.querySelector('[name="${g}.sections.0.heading"]')`)
+    await fill(`[name="${g}.sections.0.heading"]`, "E2E first section")
+    await fill(`[name="${g}.sections.0.points"]`, "Point one\n\nPoint two")
+    await saveSettings()
+    check("a guide written in Settings gets its own page", await pageHas("/guides/e2e-home-loan-basics", "E2E first section"))
+    check("…and is linked from the Guides page", await pageHas("/guides", "/guides/e2e-home-loan-basics"))
+    await clickText("button", `Remove guide ${n + 1}`)
+    await saveSettings()
+    check("…and a removed guide is gone", await pageHas("/guides/e2e-home-loan-basics", "E2E first section", false))
+  }
 
   // ---------------- Reduced motion: content visible ----------------
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
@@ -340,11 +404,9 @@ try {
     await rest(`/rest/v1/properties?id=eq.${p.id}`, { method: "DELETE" })
   }
   await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}`, { method: "DELETE" })
-  // Fallback only (a crash before the UI restore): a direct write skips cache invalidation, so the
-  // public pages may show the test number until their cache expires or the server restarts.
-  const now = (await rest("/rest/v1/site_settings?select=whatsapp_number"))[0]
-  if (now.whatsapp_number !== original.whatsapp_number)
-    await rest("/rest/v1/site_settings?id=eq.true", { method: "PATCH", body: JSON.stringify({ whatsapp_number: original.whatsapp_number }) })
+  // Matters after a crash before the UI restore: a direct write skips cache invalidation, so the public
+  // pages may show test values until their cache expires or the server restarts.
+  await rest(`/rest/v1/site_settings?id=eq.${SITE}`, { method: "PATCH", body: JSON.stringify(original) })
   const users = await rest("/auth/v1/admin/users?per_page=1000")
   for (const u of users?.users?.filter((u) => u.email === outsider.email) ?? []) await rest(`/auth/v1/admin/users/${u.id}`, { method: "DELETE" })
   const failed = results.filter((r) => !r.ok).length

@@ -3,8 +3,10 @@ import "server-only"
 import { z } from "zod"
 import { requireAdmin } from "@/lib/auth"
 import { ADMIN_PAGE_SIZE, DEMO_SLUG_PREFIX } from "@/lib/constants"
+import { toSiteSettings } from "@/lib/data/settings"
 import { escapeLike } from "@/lib/validations/filters"
-import type { EnquiryRow, PropertyDetail, PropertyImage, PropertyRow } from "@/types"
+import type { SiteKey } from "@/lib/site"
+import type { EnquiryRow, PropertyDetail, PropertyImage, PropertyRow, SiteSettings } from "@/types"
 
 /*
  * Admin reads. Never cached: they use the signed-in admin's cookie session, every function starts
@@ -101,6 +103,17 @@ export async function getPropertyForEdit(id: string): Promise<PropertyDetail | n
   const { search_text: _s, ...rest } = data
   void _s
   return rest
+}
+
+/**
+ * Company details of each website that has any. Read fresh, not through the cached getSiteSettings(): the other
+ * website's admin may have just changed them, and a form filled with older values would undo that on save.
+ */
+export async function getAllSiteSettings(): Promise<Partial<Record<SiteKey, SiteSettings>>> {
+  const { supabase } = await requireAdmin()
+  const { data, error } = await supabase.from("site_settings").select("*")
+  if (error) throw new Error(`Could not load the settings: ${error.message}`)
+  return Object.fromEntries(data.map((row) => [row.id, toSiteSettings(row)]))
 }
 
 export type AdminEnquiry = EnquiryRow & { property: Pick<PropertyRow, "id" | "title" | "slug"> | null }

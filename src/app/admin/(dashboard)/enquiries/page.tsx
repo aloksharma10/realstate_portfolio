@@ -9,9 +9,9 @@ import { Pagination } from "@/components/properties/pagination"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { Button } from "@/components/ui/button"
 import { ADMIN_PAGE_SIZE } from "@/lib/constants"
-import { getEnquiries, parseEnquiryParams, type AdminEnquiry } from "@/lib/data/admin"
-import { getSiteSettings } from "@/lib/data/settings"
+import { getAllSiteSettings, getEnquiries, parseEnquiryParams, type AdminEnquiry } from "@/lib/data/admin"
 import { formatDateTime } from "@/lib/format"
+import { SITES, type SiteKey } from "@/lib/site"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 
 export const metadata: Metadata = { title: "Enquiries" }
@@ -24,7 +24,8 @@ const VIEWS = [
 
 export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/enquiries">) {
   const params = parseEnquiryParams(await searchParams)
-  const [{ items, total }, settings] = await Promise.all([getEnquiries(params), getSiteSettings()])
+  const [{ items, total }, sites] = await Promise.all([getEnquiries(params), getAllSiteSettings()])
+  const twoSites = Object.keys(sites).length > 1
   const totalPages = Math.ceil(total / ADMIN_PAGE_SIZE)
   const href = (show: string, page = 1) => `/admin/enquiries?show=${show}${page > 1 ? `&page=${page}` : ""}`
 
@@ -58,7 +59,12 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
       {items.length ? (
         <ul className="space-y-3">
           {items.map((e) => (
-            <EnquiryCard key={e.id} enquiry={e} company={settings.company_name} />
+            <EnquiryCard
+              key={e.id}
+              enquiry={e}
+              company={sites[e.site as SiteKey]?.company_name ?? SITES[e.site as SiteKey].name}
+              showCompany={twoSites}
+            />
           ))}
         </ul>
       ) : (
@@ -74,7 +80,8 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
   )
 }
 
-function EnquiryCard({ enquiry: e, company }: { enquiry: AdminEnquiry; company: string }) {
+/** Replies go out in the name of the website the visitor wrote to. */
+function EnquiryCard({ enquiry: e, company, showCompany }: { enquiry: AdminEnquiry; company: string; showCompany: boolean }) {
   const about = e.property ? `your enquiry about "${e.property.title}"` : "your enquiry"
   const wa = whatsappUrl(e.phone, `Hello ${e.name}, thank you for ${about} with ${company}. `)
   const tel = telUrl(e.phone)
@@ -100,6 +107,7 @@ function EnquiryCard({ enquiry: e, company }: { enquiry: AdminEnquiry; company: 
               ) : (
                 "General enquiry"
               )}
+              {showCompany ? ` · via ${company}` : null}
             </p>
           </div>
           <time dateTime={e.created_at} className="text-xs text-muted-foreground">

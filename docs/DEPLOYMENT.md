@@ -60,6 +60,7 @@ Supabase (database, login, photo storage) + Vercel (website) + your domain. Abou
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key from step 1.6 |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.yourdomain.com` (no trailing slash) |
    | `CRON_SECRET` | output of `openssl rand -hex 32` |
+   | `NEXT_PUBLIC_SITE` | leave unset for the main website; `second` for the second one (section 6) |
 
    Never add `SUPABASE_SERVICE_ROLE_KEY` to Vercel.
 3. Deploy. `vercel.json` registers a daily cron that calls `/api/keepalive` (Vercel sends `CRON_SECRET`
@@ -82,6 +83,36 @@ Supabase (database, login, photo storage) + Vercel (website) + your domain. Abou
 3. Check `https://www.yourdomain.com/sitemap.xml` and `/robots.txt`, then submit the sitemap in Google Search
    Console.
 4. Test "Forgot password?" once end-to-end with the owner's email.
+
+## 6. The second website (optional)
+
+A second domain with its own company name and the modern layout, using the same database, listings and admin login.
+
+1. **Update the database first:** `pnpm exec supabase db push`. The version of the site that is already live keeps
+   working; only saving Admin → Settings is unavailable until step 2 is done. If you deploy the new code without this
+   step, the build stops with a message about the missing migration and the old version stays online.
+2. Deploy the new code to the existing Vercel project. Its settings stay as they are.
+3. **Vercel → Add New → Project** and import the **same** Git repository again. Use the same environment variables as
+   the first project, except:
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SITE` | `second` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://www.seconddomain.com` |
+
+4. Add the second domain to this new project (section 4).
+5. **Supabase → Authentication → URL Configuration → Redirect URLs:** add
+   `https://www.seconddomain.com/auth/callback**`, so "Forgot password?" also works there. Keep the first site's entry.
+6. Sign in at `https://www.seconddomain.com/admin` (same login) → **Settings** → fill in the second company's name,
+   phone, WhatsApp, logo and texts, and save. Until then the site shows the stand-in name "Property Listings" and no
+   contact details.
+7. Put the second company's name in `src/lib/site.ts` too. The "page not found" title uses it.
+
+From then on, every push to the main branch updates both websites.
+
+**Rolling back:** once the second company is saved, don't use Vercel's rollback to return to a deployment made before this
+update. That older code expects only one company in the database, and its pages would fail to load. Later deployments
+are safe to roll back to.
 
 ## Updating the site later
 

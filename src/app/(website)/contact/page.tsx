@@ -1,11 +1,13 @@
 import { Mail, MapPin, Phone, ExternalLink, type LucideIcon } from "lucide-react"
 
 import { Reveal } from "@/components/motion/reveal"
+import { ModernContact } from "@/components/modern/contact"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { EnquiryForm } from "@/components/website/enquiry-form"
 import { PageHeader } from "@/components/website/page-header"
 import { getSiteSettings } from "@/lib/data/settings"
 import { pageMetadata } from "@/lib/seo"
+import { IS_MODERN } from "@/lib/site"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 
 export async function generateMetadata() {
@@ -18,9 +20,12 @@ export async function generateMetadata() {
 }
 
 export default async function ContactPage() {
+  if (IS_MODERN) return <ModernContact />
+
   const s = await getSiteSettings()
   const wa = whatsappUrl(s.whatsapp_number, `Hello ${s.company_name}, I have a question about a property.`)
   const tel = telUrl(s.phone)
+  const { texts } = s.page_content.classic
 
   const channels: { icon: LucideIcon | typeof WhatsAppIcon; label: string; value: string; href?: string; external?: boolean }[] = [
     ...(s.phone && tel ? [{ icon: Phone, label: "Call us", value: s.phone, href: tel }] : []),
@@ -32,17 +37,17 @@ export default async function ContactPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Contact"
-        title="Let's talk about your next property"
-        description="Send us a message and we'll get back to you — or reach us directly on WhatsApp or phone."
+        eyebrow={texts.contact_label}
+        title={texts.contact_title}
+        description={texts.contact_text || undefined}
         crumbs={[{ name: "Home", href: "/" }, { name: "Contact" }]}
       />
       <section className="py-20 md:py-28">
         <div className="container-page grid gap-14 lg:grid-cols-[1fr_1.3fr] lg:gap-20">
           <Reveal className="space-y-8">
             <div>
-              <h2 className="text-subtitle text-primary">Reach us directly</h2>
-              <p className="mt-3 text-muted-foreground">We are happy to answer questions, arrange site visits and share details of new listings.</p>
+              <h2 className="text-subtitle text-primary">{texts.contact_direct_title}</h2>
+              <p className="mt-3 text-muted-foreground">{texts.contact_direct_text}</p>
             </div>
             {channels.length ? (
               <ul className="divide-y divide-border border-y border-border">
@@ -90,8 +95,8 @@ export default async function ContactPage() {
             ) : null}
           </Reveal>
           <Reveal className="border border-border bg-card p-6 shadow-soft sm:p-10">
-            <h2 className="text-subtitle text-primary">Send an enquiry</h2>
-            <p className="mt-2 mb-8 text-sm text-muted-foreground">Your name and phone number are required — everything else is optional.</p>
+            <h2 className="text-subtitle text-primary">{texts.contact_form_title}</h2>
+            <p className="mt-2 mb-8 text-sm text-muted-foreground">{texts.contact_form_text}</p>
             <EnquiryForm whatsappHref={wa} defaultMessage="" />
           </Reveal>
         </div>

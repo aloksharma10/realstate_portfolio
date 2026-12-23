@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"enquiries": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"message": string | null,"name": string,"phone": string,"property_id": string | null,"source": string,"status": string
+                    "created_at": string,"email": string | null,"id": string,"message": string | null,"name": string,"phone": string,"property_id": string | null,"site": string,"source": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name": string,"phone": string,"property_id"?: string | null,"source"?: string,"status"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name": string,"phone": string,"property_id"?: string | null,"site"?: string,"source"?: string,"status"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"property_id"?: string | null,"source"?: string,"status"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"property_id"?: string | null,"site"?: string,"source"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -93,14 +93,14 @@ isOneToOne: false
                   ]
                 },"site_settings": {
                   Row: {
-                    "about_description": string | null,"about_image_path": string | null,"address": string | null,"company_name": string,"email": string | null,"hero_description": string | null,"hero_heading": string | null,"hero_image_path": string | null,"id": boolean,"logo_path": string | null,"office_maps_url": string | null,"page_content": NonNullable<Json>,"phone": string | null,"social_links": NonNullable<Json>,"updated_at": string,"whatsapp_number": string | null
+                    "about_description": string | null,"about_image_path": string | null,"address": string | null,"company_name": string,"email": string | null,"hero_description": string | null,"hero_heading": string | null,"hero_image_path": string | null,"id": string,"logo_path": string | null,"office_maps_url": string | null,"page_content": NonNullable<Json>,"phone": string | null,"social_links": NonNullable<Json>,"updated_at": string,"whatsapp_number": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about_description"?: string | null,"about_image_path"?: string | null,"address"?: string | null,"company_name"?: string,"email"?: string | null,"hero_description"?: string | null,"hero_heading"?: string | null,"hero_image_path"?: string | null,"id"?: boolean,"logo_path"?: string | null,"office_maps_url"?: string | null,"page_content"?: NonNullable<Json>,"phone"?: string | null,"social_links"?: NonNullable<Json>,"updated_at"?: string,"whatsapp_number"?: string | null
+                    "about_description"?: string | null,"about_image_path"?: string | null,"address"?: string | null,"company_name": string,"email"?: string | null,"hero_description"?: string | null,"hero_heading"?: string | null,"hero_image_path"?: string | null,"id"?: string,"logo_path"?: string | null,"office_maps_url"?: string | null,"page_content"?: NonNullable<Json>,"phone"?: string | null,"social_links"?: NonNullable<Json>,"updated_at"?: string,"whatsapp_number"?: string | null
                   }
                   Update: {
-                    "about_description"?: string | null,"about_image_path"?: string | null,"address"?: string | null,"company_name"?: string,"email"?: string | null,"hero_description"?: string | null,"hero_heading"?: string | null,"hero_image_path"?: string | null,"id"?: boolean,"logo_path"?: string | null,"office_maps_url"?: string | null,"page_content"?: NonNullable<Json>,"phone"?: string | null,"social_links"?: NonNullable<Json>,"updated_at"?: string,"whatsapp_number"?: string | null
+                    "about_description"?: string | null,"about_image_path"?: string | null,"address"?: string | null,"company_name"?: string,"email"?: string | null,"hero_description"?: string | null,"hero_heading"?: string | null,"hero_image_path"?: string | null,"id"?: string,"logo_path"?: string | null,"office_maps_url"?: string | null,"page_content"?: NonNullable<Json>,"phone"?: string | null,"social_links"?: NonNullable<Json>,"updated_at"?: string,"whatsapp_number"?: string | null
                   }
                   Relationships: [
                     

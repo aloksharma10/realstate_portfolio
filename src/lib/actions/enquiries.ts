@@ -3,6 +3,7 @@
 import { refresh } from "next/cache"
 import { z } from "zod"
 import { requireAdmin } from "@/lib/auth"
+import { SITE } from "@/lib/site"
 import { createPublicClient } from "@/lib/supabase/public"
 import { enquirySchema, type EnquiryState } from "@/lib/validations/enquiry"
 import type { ActionResult } from "./result"
@@ -34,7 +35,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   const { error } = await createPublicClient()
     .from("enquiries")
-    .insert({ ...parsed.data, source: parsed.data.property_id ? "property" : "contact" })
+    .insert({ ...parsed.data, site: SITE, source: parsed.data.property_id ? "property" : "contact" })
 
   if (error) {
     console.error("[enquiry] insert failed", error.code, error.message)

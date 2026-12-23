@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* There is no dark theme. Without this, shadcn's dark: styles follow the visitor's OS and grey out the form fields. */
+@custom-variant dark (&:is(.dark *));
+
 /*
  * Design tokens — single source of truth (structure ported from lorrigo-v2 packages/ui globals.css).
  * Change the brand here; every component reads these variables.
@@ -48,6 +51,52 @@
   --shadow-lift: 0 2px 4px rgb(23 43 77 / 0.05), 0 18px 40px -12px rgb(23 43 77 / 0.22);
 
   --header-height: 4.5rem;
+  /* Space a page leaves at the top for a header that floats over it. */
+  --header-offset: var(--header-height);
+  --gold-hover: #d4b273;
+  --secondary-hover: #e8e5db;
+}
+
+/*
+ * The "modern" look (SITES in src/lib/site.ts): the same token names with other values, so shared components
+ * follow without knowing about it. The attribute is on the public pages only, so the admin keeps the palette above.
+ * Contrast on white: --primary 5.4:1, --muted-foreground 6.3:1; --gold here is a mint fill, never text on white.
+ */
+:root:has([data-layout="modern"]) {
+  --background: #ffffff;
+  --foreground: #14211b;
+  --card: #ffffff;
+  --card-foreground: #14211b;
+  --popover: #ffffff;
+  --popover-foreground: #14211b;
+  --primary: #0b7a4b;
+  --primary-foreground: #ffffff;
+  --secondary: #eef6f1;
+  --secondary-foreground: #14211b;
+  --muted: #f3f6f4;
+  --muted-foreground: #55635c;
+  --accent: #eef6f1;
+  --accent-foreground: #14211b;
+  --border: #e1e8e4;
+  --input: #cfd9d3;
+  --ring: #0b7a4b;
+
+  --gold: #d2f3e0;
+  --gold-hover: #bdebd0;
+  --gold-ink: #0b7a4b;
+  --gold-foreground: #0d3b27;
+  --secondary-hover: #e0eee6;
+  --navy-deep: #0c2419;
+  --success: #0b7a4b;
+
+  --radius: 0.75rem;
+  --shadow-soft: 0 1px 2px rgb(12 36 25 / 0.05), 0 4px 14px rgb(12 36 25 / 0.05);
+  --shadow-lift: 0 2px 6px rgb(12 36 25 / 0.05), 0 20px 44px -14px rgb(12 36 25 / 0.22);
+
+  /* The header is part of the page flow here, so pages need no space for it. */
+  --header-offset: 0px;
+  --font-display: var(--font-geist-sans);
+  --display-weight: 700;
 }
 
 @theme inline {
@@ -124,7 +173,7 @@
 /* Fluid editorial type scale */
 @utility text-display {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--display-weight, 500);
   font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
   line-height: 1.02;
   letter-spacing: -0.015em;
@@ -132,7 +181,7 @@
 
 @utility text-title {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--display-weight, 500);
   font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -140,7 +189,7 @@
 
 @utility text-subtitle {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--display-weight, 500);
   font-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
   line-height: 1.15;
 }

@@ -8,14 +8,13 @@ import { Menu, Phone } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { Logo } from "@/components/shared/logo"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { EASE, STAGGER } from "@/lib/motion"
 import { NAV_LINKS, isActive } from "./nav-links"
 
 type Props = {
-  companyName: string
-  logoPath: string | null
+  logo: React.ReactNode
+  links?: readonly { href: string; label: string }[]
   whatsappHref: string | null
   phoneHref: string | null
   phoneLabel: string | null
@@ -23,7 +22,7 @@ type Props = {
   pathname: string | null
 }
 
-export function MobileNav({ companyName, logoPath, whatsappHref, phoneHref, phoneLabel, tone, pathname }: Props) {
+export function MobileNav({ logo, links = NAV_LINKS, whatsappHref, phoneHref, phoneLabel, tone, pathname }: Props) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -42,11 +41,11 @@ export function MobileNav({ companyName, logoPath, whatsappHref, phoneHref, phon
         <div className="border-b px-6 py-5">
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <SheetDescription className="sr-only">Site navigation and contact options</SheetDescription>
-          <Logo name={companyName} logoPath={logoPath} />
+          {logo}
         </div>
         <nav aria-label="Mobile" className="flex-1 px-6 py-8">
           <ul className="space-y-1">
-            {NAV_LINKS.map((link, i) => {
+            {links.map((link, i) => {
               const active = isActive(pathname, link.href)
               return (
                 <m.li

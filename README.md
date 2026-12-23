@@ -49,6 +49,45 @@ own in **Settings**. No testimonials or statistics are seeded: those sections st
 
 ---
 
+## Two websites from one codebase
+
+The same code and the same Supabase project can serve two domains. `NEXT_PUBLIC_SITE` decides which one a
+deployment is:
+
+| `NEXT_PUBLIC_SITE` | Layout | Company details |
+|---|---|---|
+| empty or `main` | classic (navy and gold) | the `main` row of `site_settings` |
+| `second` | modern (white and green, search first) | the `second` row, created the first time it is saved in the admin |
+
+- **Shared:** listings, photos, the enquiries inbox and admin logins. **Separate:** company name, logo, phone,
+  WhatsApp, homepage/About text and photos (Admin → Settings has a button for each website).
+- Each enquiry records the website it came from, and the admin's WhatsApp reply uses that company's name.
+- To swap layouts, or change the stand-in name used before the details are saved, edit `src/lib/site.ts`.
+- An admin edit shows immediately on the site it was made on, and within about 5 minutes on the other one, because
+  each deployment has its own cache (the `content` profile in `next.config.ts`).
+
+```bash
+NEXT_PUBLIC_SITE=second pnpm dev -p 3001     # see the second website locally
+```
+
+---
+
+## Page content
+
+Headings, texts, guides, questions and photos of both layouts are edited in **Admin → Settings** and stored in
+`site_settings.page_content` (one JSON object per website). Nothing written for visitors should be hard-coded in a page,
+except the menu, buttons, form labels and property type names.
+
+- `src/lib/content-defaults.ts` holds the starting content, shown until the owner saves their own.
+- `src/lib/validations/content.ts` holds the checks. A saved value that is missing or invalid falls back to its own
+  starting value, and is logged, so one bad entry never empties a page.
+- **To add a single text:** add one line to `MODERN_TEXTS` or `CLASSIC_TEXTS`. It appears in the admin form by itself;
+  use it in a page as `settings.page_content.modern.texts.your_key`.
+- **To add a list:** add it to the schema and give it a `ListEditor` in `src/components/admin/settings-form.tsx`.
+- No migration is needed for either.
+
+---
+
 ## How it fits together
 
 ```
@@ -58,7 +97,8 @@ src/
   app/auth/callback/    password-reset link handler
   app/api/keepalive/    daily ping so the Supabase free tier does not pause
   proxy.ts              (Next 16's middleware) refreshes the session on /admin only
-  components/           ui/ (shadcn + lorrigo-v2 ports), motion/, website/, properties/, admin/
+  components/           ui/ (shadcn + lorrigo-v2 ports), motion/, website/, properties/, admin/,
+                        modern/ (the second website's layout; default photos in public/images/modern/)
   lib/
     data/               all database reads (public = cached anon client; admin = session client)
     actions/            all writes (Server Actions), each validated with Zod and starting with requireAdmin()
@@ -70,7 +110,8 @@ scripts/seed-demo.ts    local seed (the only code that uses the service-role key
 
 **Caching.** Public reads use a cookie-less anon client inside `'use cache'`, so pages are prerendered and served
 from the cache; RLS means that client can only ever see published listings. Every admin mutation calls
-`updateTag(...)`, so the public site reflects changes on the next request.
+`updateTag(...)`, so the public site reflects changes on the next request. Pages also re-check the database every
+5 minutes, which is how the other website picks the change up.
 
 **Images.** The browser resizes photos to max 2400 px WebP (~300–500 KB) and makes a blur placeholder, then
 uploads straight to Supabase Storage through a one-time signed URL (Server Actions cap bodies at 1 MB). The bucket
@@ -107,18 +148,20 @@ Automated:
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test   # types, lint, unit tests (formatting, WhatsApp text, slugs, filters)
-pnpm db:test                               # 41 RLS assertions: anon, signed-in non-admin, admin
+pnpm db:test                               # 50 RLS assertions: anon, signed-in non-admin, admin
 pnpm build
 grep -rl "service_role\|SERVICE_ROLE" .next/static && echo "LEAK" || echo "no service key in client bundles"
 pnpm start &                               # then, in another terminal:
-pnpm test:e2e                              # 32 browser checks, cleans up after itself (screenshots in .e2e/)
+pnpm test:e2e                              # 34 browser checks (40 on the second website), cleans up after itself (screenshots in .e2e/)
 ```
 
-`pnpm test:e2e` covers manual steps 1–10 below plus a settings change. Each settings save must reach the
+`pnpm test:e2e` covers manual steps 1–10 below plus settings and page content changes. Each settings save must reach the
 already-cached property pages, and every page must still return 200 afterwards. It also checks that nothing
 is left invisible under reduced motion and that the browser logs no errors (hydration included). It needs
 Google Chrome (`CHROME_PATH` to override) and writes test data, so it refuses to run unless
-`NEXT_PUBLIC_SUPABASE_URL` points at the local stack.
+`NEXT_PUBLIC_SUPABASE_URL` points at the local stack. If `.env.local` points at a hosted project, set the local values
+in the shell for the build, the server and the test; they win over the file. To test the second website, save its company
+details once, then run all three with `NEXT_PUBLIC_SITE=second`.
 
 Manual (local Supabase, emails in Mailpit):
 
@@ -147,6 +190,8 @@ Manual (local Supabase, emails in Mailpit):
 - **No email alert for new enquiries.** WhatsApp is the main channel and the admin shows a "new" count. Add an email
   (e.g. Resend) if the owner wants one.
 - **Spam:** honeypot only. If spam appears, add a Vercel Firewall rate-limit rule for the contact pages.
+- **Two websites, same listings:** Google may show only one of the two domains for a listing, because the pages have
+  the same content. Different descriptions per site would need a second description field.
 - **Maps:** a "View on Google Maps" link, not an embedded map (an embed needs a Google API key with billing).
 - **Unknown or unpublished property URLs** show the "not found" page with `noindex`, but browsers receive HTTP
   200 rather than 404, because with Cache Components the page shell starts streaming before the listing lookup

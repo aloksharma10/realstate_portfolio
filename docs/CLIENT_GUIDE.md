@@ -50,22 +50,55 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
 - You will not receive an email for each enquiry, so check this page regularly (most visitors will message you on
   WhatsApp directly).
 
-## Company details and homepage
+## Company details and everything written on the website
 
 **Settings** has tabs for:
 
 - **Company** — name, logo, the "About us" text and photo.
 - **Contact** — phone, WhatsApp number (with +91), email, office address and Google Maps link. These are used
   across the whole site, including the WhatsApp buttons.
-- **Homepage** — the large headline, the line under it, and the background photo (a wide, bright photo works best).
+- **Homepage** — the large headline, the line under it, the main photo (a wide, bright photo works best) and the
+  headings on the homepage.
 - **Highlights** — numbers such as *15+ years* (only figures you can stand behind) and your "Why choose us" points.
-- **About page** — mission, values and team.
+- **About page** — mission, values, team and the headings on that page.
 - **Testimonials** — only real words from real clients, with their permission. If this is empty, the section is
   simply not shown.
+- **Other pages** — headings and texts of the Properties and Contact pages, the contact band and the footer.
 - **Social** — links to your Instagram, Facebook, YouTube, LinkedIn or X pages.
 
-Tap **Save settings** at the bottom after changing text. Photos (logo, homepage, about) save as soon as they upload.
-Changes appear on the website immediately.
+Tap **Save settings** at the bottom after changing text. Photos save as soon as they upload. Changes appear on the
+website immediately.
+
+Tips:
+
+- Type `{company}` in any text and the website shows your company name there. If the name changes, those texts follow.
+- Use the small arrows on a list to change its order, and the bin to remove an item. **Discard** undoes everything
+  since the last save.
+- If something can't be saved, the form opens the right tab and marks the field in red.
+
+## If you have two websites
+
+Both websites are managed from one admin area, with the same login (you can sign in on either address).
+
+- **Properties and photos are shared.** Add or change a property once and it appears on both.
+- **Company details are separate.** At the top of **Settings**, choose the website first, then edit its name, logo,
+  phone, WhatsApp and texts.
+- **The second website has three more tabs in Settings:**
+  - **Home sections** — browse by type (texts and photos), budget buttons, "How it works", services, the loan
+    calculator and the enquiry form.
+  - **Guides** — your articles. Tap a guide to edit it, or **Add a guide**; it gets its own page and appears in the
+    menu lists by itself. You can also choose which property pages suggest it.
+  - **Questions** — the common questions and answers.
+
+  Each part has a **Show on the website** switch. Switching it off hides it and keeps your text.
+- **Everything there is already filled in** so the website is complete from the first day. Read it once before launch
+  and change what doesn't fit. For example, the *Selling or letting* service invites owners to send you their
+  property: remove it if you don't offer that.
+- **The guides mention tax and registration rules.** They were checked in December 2026. Have them checked again about
+  once a year, then update the date in **Guides → Note under every guide**.
+- **Enquiries** from both arrive in the same list. Each one says which company the visitor wrote to, and
+  **Reply on WhatsApp** uses that company's name.
+- A change shows straight away on the website whose admin you are using, and within about 5 minutes on the other.
 
 ## Before going live: remove the sample listings
 

@@ -16,12 +16,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        gold: "bg-gold text-gold-foreground hover:bg-[#d4b273] shadow-soft",
+        gold: "bg-gold text-gold-foreground hover:bg-(--gold-hover) shadow-soft",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         /* Outline on dark imagery (hero, navy bands) */
         light: "border-white/40 bg-white/5 text-white backdrop-blur-sm hover:bg-white/15 hover:border-white/70",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-[#e8e5db]",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-(--secondary-hover)",
         ghost: "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20",

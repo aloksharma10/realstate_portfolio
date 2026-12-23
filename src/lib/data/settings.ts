@@ -1,12 +1,14 @@
 import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
+import { SITE, SITES, type SiteKey } from "@/lib/site"
 import { createPublicClient } from "@/lib/supabase/public"
+import { fillCompany } from "@/lib/validations/content"
 import { parsePageContent, parseSocialLinks } from "@/lib/validations/settings"
-import type { SiteSettings } from "@/types"
+import type { SiteSettings, SiteSettingsRow } from "@/types"
 
-const FALLBACK: SiteSettings = {
-  company_name: "Parmar Properties",
+export const EMPTY_SETTINGS: SiteSettings = {
+  company_name: "",
   logo_path: null,
   phone: null,
   whatsapp_number: null,
@@ -23,16 +25,26 @@ const FALLBACK: SiteSettings = {
   updated_at: "1970-01-01T00:00:00.000Z",
 }
 
-/** Company details and homepage content. Cached; the settings action refreshes it with updateTag("settings"). */
-export async function getSiteSettings(): Promise<SiteSettings> {
+export function toSiteSettings({ id: _id, ...row }: SiteSettingsRow): SiteSettings {
+  void _id
+  return { ...row, page_content: parsePageContent(row.page_content), social_links: parseSocialLinks(row.social_links) }
+}
+
+/**
+ * Company details and homepage content of one website (this deployment's, unless told otherwise).
+ * Cached; the settings action refreshes it with updateTag("settings").
+ */
+export async function getSiteSettings(site: SiteKey = SITE): Promise<SiteSettings> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("settings")
 
-  const { data, error } = await createPublicClient().from("site_settings").select("*").maybeSingle()
-  if (error) throw new Error(`Could not load site settings: ${error.message}`)
-  if (!data) return FALLBACK
-  const { id: _id, ...rest } = data
-  void _id
-  return { ...rest, page_content: parsePageContent(data.page_content), social_links: parseSocialLinks(data.social_links) }
+  const { data, error } = await createPublicClient().from("site_settings").select("*").eq("id", site).maybeSingle()
+  if (error) {
+    // 22P02: site_settings.id is still the old boolean, so 'main' is not a valid value for it.
+    const hint = error.code === "22P02" ? " The database is missing a migration: run `pnpm exec supabase db push`." : ""
+    throw new Error(`Could not load site settings: ${error.message}.${hint}`)
+  }
+  const settings = data ? toSiteSettings(data) : { ...EMPTY_SETTINGS, company_name: SITES[site].name }
+  return fillCompany(settings, settings.company_name)
 }

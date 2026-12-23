@@ -23,7 +23,7 @@ import {
 import { formatPriceShort } from "@/lib/format"
 import { filtersToQuery, type PropertyFilters } from "@/lib/validations/filters"
 
-const PendingContext = createContext(false)
+export const PendingContext = createContext(false)
 
 /** Dims the server-rendered results while a filter change is loading. */
 export function ResultsArea({ children }: { children: React.ReactNode }) {
@@ -38,7 +38,7 @@ export function ResultsArea({ children }: { children: React.ReactNode }) {
   )
 }
 
-type Props = {
+export type PropertyBrowserProps = {
   filters: PropertyFilters
   cities: string[]
   total: number
@@ -49,11 +49,10 @@ type Props = {
  * Filters live in the URL: every change navigates to /properties?… inside a transition, the server
  * re-queries the database, and the old results stay visible (dimmed) until the new ones arrive.
  */
-export function PropertyBrowser({ filters, cities, total, children }: Props) {
+export function useFilterNavigation(filters: PropertyFilters) {
   const router = useRouter()
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
-  const [mobileOpen, setMobileOpen] = useState(false)
 
   function apply(patch: Partial<PropertyFilters>) {
     const next = { ...filters, ...patch, page: patch.page ?? 1 }
@@ -64,9 +63,14 @@ export function PropertyBrowser({ filters, cities, total, children }: Props) {
     }
     startTransition(() => router.push(`${pathname}${filtersToQuery(next)}`, { scroll: false }))
   }
+  const clear = () => startTransition(() => router.push(pathname, { scroll: false }))
+  return { apply, clear, pending }
+}
 
-  const chips = activeChips(filters)
-  const activeCount = chips.length
+export function PropertyBrowser({ filters, cities, total, children }: PropertyBrowserProps) {
+  const { apply, clear, pending } = useFilterNavigation(filters)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const activeCount = activeChips(filters).length
 
   return (
     <PendingContext.Provider value={pending}>
@@ -100,42 +104,8 @@ export function PropertyBrowser({ filters, cities, total, children }: Props) {
               {filters.city ? ` in ${filters.city}` : ""}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              {chips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() => apply(chip.clear)}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary"
-                >
-                  {chip.label}
-                  <X className="size-3 text-muted-foreground group-hover:text-foreground" aria-hidden />
-                  <span className="sr-only">Remove filter</span>
-                </button>
-              ))}
-              {activeCount > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => router.push(pathname, { scroll: false }))}
-                  className="text-xs font-medium text-gold-ink underline-offset-4 hover:underline"
-                >
-                  Clear all
-                </button>
-              ) : null}
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="hidden sm:inline">Sort</span>
-                <NativeSelect
-                  value={filters.sort}
-                  onChange={(e) => apply({ sort: e.target.value as PropertyFilters["sort"] })}
-                  className="h-9 text-xs"
-                  aria-label="Sort properties"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s} value={s}>
-                      {SORT_LABELS[s]}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+              <FilterChips filters={filters} onChange={apply} onClear={clear} />
+              <SortSelect filters={filters} onChange={apply} />
             </div>
           </div>
         </div>
@@ -155,7 +125,67 @@ export function PropertyBrowser({ filters, cities, total, children }: Props) {
   )
 }
 
-function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
+/** Removable chips for the active filters, with "Clear all" once there is more than one. */
+export function FilterChips({
+  filters,
+  onChange,
+  onClear,
+}: {
+  filters: PropertyFilters
+  onChange: (patch: Partial<PropertyFilters>) => void
+  onClear: () => void
+}) {
+  const chips = activeChips(filters)
+  return (
+    <>
+      {chips.map((chip) => (
+        <button
+          key={chip.key}
+          type="button"
+          onClick={() => onChange(chip.clear)}
+          className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary"
+        >
+          {chip.label}
+          <X className="size-3 text-muted-foreground group-hover:text-foreground" aria-hidden />
+          <span className="sr-only">Remove filter</span>
+        </button>
+      ))}
+      {chips.length > 1 ? (
+        <button type="button" onClick={onClear} className="text-xs font-medium text-gold-ink underline-offset-4 hover:underline">
+          Clear all
+        </button>
+      ) : null}
+    </>
+  )
+}
+
+export function SortSelect({
+  filters,
+  onChange,
+}: {
+  filters: PropertyFilters
+  onChange: (patch: Partial<PropertyFilters>) => void
+}) {
+  return (
+    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="hidden sm:inline">Sort</span>
+      <NativeSelect
+        value={filters.sort}
+        onChange={(e) => onChange({ sort: e.target.value as PropertyFilters["sort"] })}
+        className="h-9 text-xs"
+        aria-label="Sort properties"
+      >
+        {SORTS.map((s) => (
+          <option key={s} value={s}>
+            {SORT_LABELS[s]}
+          </option>
+        ))}
+      </NativeSelect>
+    </label>
+  )
+}
+
+export function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
   const [value, setValue] = useState(initial)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   return (
@@ -187,7 +217,7 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: strin
   )
 }
 
-function FilterFields({
+export function FilterFields({
   filters,
   cities,
   onChange,
@@ -198,7 +228,9 @@ function FilterFields({
   onChange: (patch: Partial<PropertyFilters>) => void
   compact?: boolean
 }) {
-  const presets = PRICE_PRESETS[(filters.listing ?? "sale") as ListingType]
+  // Links from the owner's own budget buttons can use other amounts: list those too, so the boxes never look empty.
+  const chosen = [filters.min, filters.max].filter((p) => p !== undefined)
+  const presets = [...new Set([...PRICE_PRESETS[(filters.listing ?? "sale") as ListingType], ...chosen])].sort((a, b) => a - b)
   const field = (label: string, control: React.ReactNode) =>
     compact ? (
       <label className="block w-36 xl:w-40">
@@ -282,7 +314,7 @@ function FilterFields({
   )
 }
 
-function activeChips(f: PropertyFilters): { key: string; label: string; clear: Partial<PropertyFilters> }[] {
+export function activeChips(f: PropertyFilters): { key: string; label: string; clear: Partial<PropertyFilters> }[] {
   const chips: { key: string; label: string; clear: Partial<PropertyFilters> }[] = []
   if (f.q) chips.push({ key: "q", label: `“${f.q}”`, clear: { q: undefined } })
   if (f.listing) chips.push({ key: "listing", label: LISTING_TYPE_LABELS[f.listing], clear: { listing: undefined } })

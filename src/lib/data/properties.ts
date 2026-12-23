@@ -1,7 +1,7 @@
 import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
-import { PAGE_SIZE } from "@/lib/constants"
+import { PAGE_SIZE, type PropertyType } from "@/lib/constants"
 import { createPublicClient } from "@/lib/supabase/public"
 import { escapeLike, type PropertyFilters } from "@/lib/validations/filters"
 import type { PropertyCard, PropertyDetail, PropertyImage } from "@/types"
@@ -28,7 +28,7 @@ function fail(what: string, message: string): never {
 
 export async function getFeaturedProperties(limit = 6): Promise<PropertyCard[]> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties")
 
   const { data, error } = await createPublicClient()
@@ -46,7 +46,7 @@ export async function getFeaturedProperties(limit = 6): Promise<PropertyCard[]> 
 
 export async function searchProperties(filters: PropertyFilters): Promise<{ items: PropertyCard[]; total: number }> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties")
 
   let query = createPublicClient()
@@ -82,7 +82,7 @@ export async function searchProperties(filters: PropertyFilters): Promise<{ item
 
 export async function getPropertyBySlug(slug: string): Promise<PropertyDetail | null> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties", `property:${slug}`)
 
   const { data, error } = await createPublicClient()
@@ -105,7 +105,7 @@ export async function getRelatedProperties(
   limit = 3
 ): Promise<PropertyCard[]> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties")
 
   const base = () =>
@@ -136,7 +136,7 @@ export async function getRelatedProperties(
 /** Distinct cities that have published listings, for the filter dropdowns. */
 export async function getCities(): Promise<string[]> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties")
 
   // ponytail: dedupes in JS; fine for a single agency's portfolio (hundreds of rows). Add a DISTINCT
@@ -151,9 +151,29 @@ export async function getCities(): Promise<string[]> {
   return [...seen.values()].sort((a, b) => a.localeCompare(b))
 }
 
+/** Property types that have available listings, most common first, so the modern homepage never links to an empty page. */
+export async function getTypeCounts(): Promise<{ type: PropertyType; count: number }[]> {
+  "use cache"
+  cacheLife("content")
+  cacheTag("properties")
+
+  const { data, error } = await createPublicClient()
+    .from("properties")
+    .select("property_type")
+    .eq("is_published", true)
+    .eq("status", "available")
+  if (error) fail("property types", error.message)
+  const counts = new Map<PropertyType, number>()
+  for (const { property_type } of data) {
+    const type = property_type as PropertyType
+    counts.set(type, (counts.get(type) ?? 0) + 1)
+  }
+  return [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count)
+}
+
 export async function getPublishedSlugs(): Promise<{ slug: string; updated_at: string }[]> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   cacheTag("properties")
 
   const { data, error } = await createPublicClient()

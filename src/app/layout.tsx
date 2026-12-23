@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Geist } from "next/font/google"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { SITE_URL } from "@/lib/seo"
+import { IS_MODERN, SITE, SITES } from "@/lib/site"
 import "./globals.css"
 
 const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" })
@@ -18,17 +19,19 @@ const display = Cormorant_Garamond({
 // Company-specific titles come from the (website) layout's generateMetadata.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Parmar Properties", template: "%s | Parmar Properties" },
+  title: { default: SITES[SITE].name, template: `%s | ${SITES[SITE].name}` },
   description: "Hand-picked homes, villas and commercial spaces.",
 }
 
 export const viewport: Viewport = {
-  themeColor: "#172b4d",
+  themeColor: IS_MODERN ? "#ffffff" : "#172b4d",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${sans.variable} ${display.variable}`}>
+    // suppressHydrationWarning: browser extensions add classes to <html> before React loads. It covers this tag only.
+    // data-scroll-behavior: lets Next jump to the top on navigation despite the CSS smooth scrolling.
+    <html lang="en-IN" className={`${sans.variable} ${display.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="min-h-dvh">
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <Toaster />

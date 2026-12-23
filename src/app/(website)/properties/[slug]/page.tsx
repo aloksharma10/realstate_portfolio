@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { ModernPropertyDetail } from "@/components/modern/property-detail"
 import { JsonLd } from "@/components/shared/json-ld"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { Reveal } from "@/components/motion/reveal"
@@ -42,6 +43,7 @@ import { getPropertyBySlug, getPublishedSlugs, getRelatedProperties } from "@/li
 import { getSiteSettings } from "@/lib/data/settings"
 import { formatArea, formatLocation, formatPrice } from "@/lib/format"
 import { absoluteUrl, metaDescription, pageMetadata } from "@/lib/seo"
+import { IS_MODERN } from "@/lib/site"
 import { breadcrumbSchema, listingSchema } from "@/lib/structured-data"
 import { storageUrl } from "@/lib/supabase/env"
 import { propertyEnquiryMessage, telUrl, whatsappUrl } from "@/lib/whatsapp"
@@ -57,7 +59,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/properties/[slug]">): Promise<Metadata> {
   "use cache"
-  cacheLife("days")
+  cacheLife("content")
   const { slug } = await params
   cacheTag("properties", `property:${slug}`)
   const p = await getPropertyBySlug(slug)
@@ -82,7 +84,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
   const [property, settings] = await Promise.all([getPropertyBySlug(slug), getSiteSettings()])
   if (!property) notFound()
 
-  const related = await getRelatedProperties(property)
+  const related = await getRelatedProperties(property, IS_MODERN ? 4 : 3)
   const path = `/properties/${property.slug}`
   const price = formatPrice(property, "full")
   const location = formatLocation(property)
@@ -106,7 +108,10 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
     ...(property.city ? [{ icon: Building2, label: "City", value: property.city }] : []),
   ]
 
-  return (
+  const enquiryMessage = available
+    ? `I'm interested in "${property.title}". Please share more details.`
+    : `I saw "${property.title}". Please let me know about similar properties.`
+  const structuredData = (
     <>
       <JsonLd data={listingSchema(property, path)} />
       <JsonLd
@@ -116,6 +121,31 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
           { name: property.title, path },
         ])}
       />
+    </>
+  )
+
+  if (IS_MODERN) {
+    return (
+      <>
+        {structuredData}
+        <ModernPropertyDetail
+          c={settings.page_content.modern}
+          property={property}
+          related={related}
+          facts={facts}
+          url={absoluteUrl(path)}
+          whatsappHref={wa}
+          phoneHref={tel}
+          phone={settings.phone}
+          enquiryMessage={enquiryMessage}
+        />
+      </>
+    )
+  }
+
+  return (
+    <>
+      {structuredData}
 
       <div className="container-page pt-[calc(var(--header-height)+1.75rem)] pb-28 lg:pb-24">
         <Breadcrumbs crumbs={[{ name: "Home", href: "/" }, { name: "Properties", href: "/properties" }, { name: property.title }]} />
@@ -245,11 +275,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
                   compact
                   propertyId={property.id}
                   whatsappHref={wa}
-                  defaultMessage={
-                    available
-                      ? `I'm interested in "${property.title}". Please share more details.`
-                      : `I saw "${property.title}". Please let me know about similar properties.`
-                  }
+                  defaultMessage={enquiryMessage}
                 />
               </div>
             </div>
