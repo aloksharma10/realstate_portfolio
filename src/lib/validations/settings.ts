@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { SITE_KEYS } from "../site.ts"
-import { classicSchema, CONTENT_PHOTOS, lookSchema, modernSchema, readTolerant, type ContentPhoto } from "./content.ts"
+import { classicSchema, CONTENT_PHOTOS, lookSchema, modernSchema, readTolerant, seoSchema, type ContentPhoto } from "./content.ts"
 
 const line = (max: number) => z.string().trim().min(1, "Required").max(max)
 const optional = (max: number) =>
@@ -40,6 +40,7 @@ export const pageContentSchema = z.object({
   modern: modernSchema,
   classic: classicSchema,
   look: lookSchema,
+  seo: seoSchema,
   photos: z.object(Object.fromEntries(CONTENT_PHOTOS.map((k) => [k, sitePath])) as Record<ContentPhoto, typeof sitePath>).prefault({}),
 })
 export type PageContent = z.output<typeof pageContentSchema>

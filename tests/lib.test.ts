@@ -7,7 +7,7 @@ import { formatPrice, formatPriceShort, priceInWords, formatArea } from "../src/
 import { normalizePhone, whatsappUrl, propertyEnquiryMessage, enquiryFormMessage, withMessage } from "../src/lib/whatsapp.ts"
 import { resolveSite } from "../src/lib/site.ts"
 import { slugify, propertySlug } from "../src/lib/slug.ts"
-import { fillCompany, priceBands } from "../src/lib/validations/content.ts"
+import { fillCompany, priceBands, seoSchema } from "../src/lib/validations/content.ts"
 import { parsePageContent, settingsFormSchema } from "../src/lib/validations/settings.ts"
 import { FONT_WEIGHT, HEADING_SIZE, LOGO_SIZE } from "../src/lib/look.ts"
 import { parseFilters, filtersToQuery, escapeLike } from "../src/lib/validations/filters.ts"
@@ -132,6 +132,27 @@ test("text size and weight: untouched sites keep the original look, a bad saved 
   const look = parsePageContent({ look: { logo_size: "huge", heading_weight: "semibold" } }).look
   assert.equal(look.logo_size, "m")
   assert.equal(look.heading_weight, "semibold")
+})
+
+test("Search Console code: the pasted tag is reduced to its code, anything that could break the page is refused", (t) => {
+  t.mock.method(console, "error", () => {})
+  const code = (v: string) => seoSchema.safeParse({ google_verification: v })
+  const tag = '<meta name="google-site-verification" content="aB3_x-9Yz" />'
+  assert.equal(code(tag).data?.google_verification, "aB3_x-9Yz")
+  assert.equal(code("  aB3_x-9Yz ").data?.google_verification, "aB3_x-9Yz")
+  assert.equal(code("").data?.google_verification, "")
+  assert.equal(code('x" /><script>alert(1)</script>').success, false)
+  assert.equal(code('<meta content="a b">').success, false)
+  // An untouched site prints no tag; a bad saved value is dropped without touching the rest.
+  assert.equal(parsePageContent({}).seo.google_verification, "")
+  assert.equal(parsePageContent({ seo: { google_verification: "<b>" }, mission: "Ours" }).mission, "Ours")
+})
+
+test("common questions: both layouts start with the same true answers, and an emptied list stays empty", () => {
+  const content = parsePageContent({})
+  assert.ok(content.classic.faqs.length > 0)
+  assert.deepEqual(content.classic.faqs, content.modern.faqs)
+  assert.deepEqual(parsePageContent({ classic: { faqs: [] } }).classic.faqs, [])
 })
 
 test("site content: one invalid saved value falls back alone and hides nothing else", (t) => {

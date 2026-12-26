@@ -44,7 +44,7 @@ export function SiteImageField({
     setBusy("uploading")
     setProgress(0)
     try {
-      const prepared = await prepareImage(file).catch(() => {
+      const prepared = await prepareImage(file, { png: field === "favicon" }).catch(() => {
         throw new Error("This file could not be read. Save it as JPEG or PNG and try again.")
       })
       const ticket = await createSiteUploadUrl({ contentType: prepared.contentType, size: prepared.blob.size })

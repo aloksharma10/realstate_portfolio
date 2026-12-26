@@ -14,7 +14,7 @@ import { getSiteSettings } from "@/lib/data/settings"
 import { FALLBACK } from "@/lib/content-defaults"
 import { emi } from "@/lib/emi"
 import { formatPriceFull, formatPriceShort } from "@/lib/format"
-import { agentSchema } from "@/lib/structured-data"
+import { agentSchema, websiteSchema } from "@/lib/structured-data"
 import { storageUrl } from "@/lib/supabase/env"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 import { BrowseByType } from "./browse"
@@ -44,6 +44,7 @@ export async function ModernHome() {
 
   return (
     <>
+      <JsonLd data={websiteSchema(settings)} />
       <JsonLd data={agentSchema(settings)} />
 
       <section aria-labelledby="hero-heading" className="bg-secondary">

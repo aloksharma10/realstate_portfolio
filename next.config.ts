@@ -53,11 +53,13 @@ const nextConfig: NextConfig = {
   },
   experimental: { serverActions: { allowedOrigins } },
   async rewrites() {
+    // Pages name their icon (app/icon.tsx), but some crawlers and apps still ask for /favicon.ico by habit.
+    const favicon = { source: "/favicon.ico", destination: "/icon" }
     // Local Supabase only listens on this machine, so a phone or a dev tunnel can't upload to it directly.
     // Photo uploads go through this site instead (see browserUploadUrl). Hosted Supabase never needs this.
-    if (!isLocalSupabase) return []
+    if (!isLocalSupabase) return [favicon]
     const sign = "/storage/v1/object/upload/sign/:path*"
-    return [{ source: sign, destination: `${supabaseUrl.origin}${sign}` }]
+    return [favicon, { source: sign, destination: `${supabaseUrl.origin}${sign}` }]
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]

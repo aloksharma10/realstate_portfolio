@@ -7,12 +7,12 @@ import { JsonLd } from "@/components/shared/json-ld"
 import { PropertyGrid } from "@/components/properties/property-grid"
 import { Hero } from "@/components/website/hero"
 import { SectionHeading } from "@/components/website/section-heading"
-import { AboutSection, ContactBand, Testimonials, WhyChooseUs } from "@/components/website/home-sections"
+import { AboutSection, ContactBand, Questions, Testimonials, WhyChooseUs } from "@/components/website/home-sections"
 import { FALLBACK } from "@/lib/content-defaults"
 import { getCities, getFeaturedProperties, searchProperties } from "@/lib/data/properties"
 import { getSiteSettings } from "@/lib/data/settings"
 import { IS_MODERN } from "@/lib/site"
-import { agentSchema } from "@/lib/structured-data"
+import { agentSchema, websiteSchema } from "@/lib/structured-data"
 import { telUrl, whatsappUrl } from "@/lib/whatsapp"
 
 export default async function HomePage() {
@@ -27,6 +27,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={websiteSchema(settings)} />
       <JsonLd data={agentSchema(settings)} />
       <Hero
         companyName={settings.company_name}
@@ -42,6 +43,7 @@ export default async function HomePage() {
         <section aria-labelledby="featured-heading" className="py-24 md:py-32">
           <div className="container-page">
             <SectionHeading
+              id="featured-heading"
               eyebrow={featured.length ? texts.home_featured_label : texts.home_newest_label}
               title={texts.home_listings_title}
               description={texts.home_listings_text || undefined}
@@ -68,6 +70,7 @@ export default async function HomePage() {
       />
       <WhyChooseUs texts={texts} items={content.why_choose_us} />
       <Testimonials texts={texts} items={content.testimonials} />
+      <Questions texts={texts} items={content.classic.faqs} />
       <ContactBand texts={texts} whatsappHref={wa} phoneHref={telUrl(settings.phone)} phone={settings.phone} />
     </>
   )

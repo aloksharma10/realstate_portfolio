@@ -8,14 +8,14 @@
  */
 import type { PropertyType } from "./constants.ts"
 
-export type TextTab = "company" | "homepage" | "sections" | "guides" | "questions" | "about" | "pages" | "testimonials"
+export type TextTab = "company" | "homepage" | "sections" | "guides" | "questions" | "about" | "pages" | "testimonials" | "seo"
 /** One editable text: where it is edited, its label there, and its starting value. `long` ones may be left empty. */
 export type TextDef = { tab: TextTab; label: string; value: string; long?: true }
 
 const line = (tab: TextTab, label: string, value: string): TextDef => ({ tab, label, value })
 const long = (tab: TextTab, label: string, value: string): TextDef => ({ tab, label, value, long: true })
 
-const SEO_TAGLINE = line("homepage", "Title on Google, after the company name", "Homes, Villas & Commercial Property")
+const SEO_TAGLINE = line("seo", "Title on Google, after the company name", "Homes, Villas & Commercial Property")
 
 /** Headings and single texts of the modern layout. A new entry here appears in the admin form by itself. */
 export const MODERN_TEXTS = {
@@ -80,6 +80,8 @@ export const CLASSIC_TEXTS = {
   home_about_title: line("homepage", "About section: heading", "A considered approach to buying, selling and renting property"),
   why_label: line("homepage", "Why choose us: small label", "Why choose us"),
   why_title: line("homepage", "Why choose us: heading", "Advice you can trust, from first visit to handover"),
+  faq_label: line("questions", "Small label", "Good to know"),
+  faq_title: line("questions", "Heading", "Common questions"),
   testimonials_label: line("testimonials", "Small label", "Client stories"),
   testimonials_title: line("testimonials", "Heading", "What our clients say"),
   about_label: line("about", "Small label", "About us"),

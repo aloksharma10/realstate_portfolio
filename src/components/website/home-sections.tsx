@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Award, Building2, Headset, Phone, ShieldCheck, type LucideIcon } from "lucide-react"
+import { ArrowRight, Award, Building2, Headset, Phone, Plus, ShieldCheck, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CountUp } from "@/components/motion/count-up"
@@ -84,6 +84,7 @@ export function WhyChooseUs({ texts, items }: { texts: Texts; items: PageContent
     <section aria-labelledby="why-heading" className="bg-secondary/70 py-24 md:py-32">
       <div className="container-page">
         <SectionHeading
+          id="why-heading"
           eyebrow={texts.why_label}
           title={texts.why_title}
           align="center"
@@ -122,7 +123,13 @@ export function Testimonials({ texts, items }: { texts: Texts; items: PageConten
   return (
     <section aria-labelledby="testimonials-heading" className="py-24 md:py-32">
       <div className="container-page">
-        <SectionHeading eyebrow={texts.testimonials_label} title={texts.testimonials_title} align="center" className="mb-16" />
+        <SectionHeading
+          id="testimonials-heading"
+          eyebrow={texts.testimonials_label}
+          title={texts.testimonials_title}
+          align="center"
+          className="mb-16"
+        />
         <Stagger as="ul" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {items.slice(0, 6).map((t) => (
             <StaggerItem as="li" key={t.name + t.quote.slice(0, 20)}>
@@ -139,6 +146,32 @@ export function Testimonials({ texts, items }: { texts: Texts; items: PageConten
             </StaggerItem>
           ))}
         </Stagger>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Common questions from Admin → Settings → Questions; hidden while the list is empty. Native <details>, so the
+ * answers open without JavaScript and stay in the page, where search engines and AI answers can read them.
+ */
+export function Questions({ texts, items }: { texts: Texts; items: PageContent["classic"]["faqs"] }) {
+  if (!items.length) return null
+  return (
+    <section aria-labelledby="faq-heading" className="border-t border-border/70 py-24 md:py-32">
+      <div className="container-page grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+        <SectionHeading id="faq-heading" eyebrow={texts.faq_label} title={texts.faq_title} className="self-start lg:sticky lg:top-28" />
+        <Reveal className="divide-y divide-border border-y border-border">
+          {items.map((f) => (
+            <details key={f.q} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-6 font-display text-xl text-primary transition-colors hover:text-gold-ink focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:text-2xl [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <Plus aria-hidden className="size-5 shrink-0 text-gold-ink transition-transform duration-300 group-open:rotate-45" />
+              </summary>
+              <p className="max-w-[62ch] pb-7 leading-relaxed whitespace-pre-line text-muted-foreground">{f.a}</p>
+            </details>
+          ))}
+        </Reveal>
       </div>
     </section>
   )

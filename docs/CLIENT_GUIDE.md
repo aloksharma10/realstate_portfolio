@@ -54,8 +54,11 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
 
 **Settings** has tabs for:
 
-- **Company** — name, logo, the "About us" text and photo. On Parmar Properties you can also choose how big and how
-  bold the company name is at the top and bottom of every page (used when there is no logo image).
+- **Company** — name, logo, favicon, the "About us" text and photo. The **favicon** is the small picture in the
+  browser tab and next to your website in Google results: upload a square picture (the symbol from your logo, without
+  small text). Until you add one, the first letter of the company name is shown. On Parmar Properties you can also
+  choose how big and how bold the company name is at the top and bottom of every page (used when there is no logo
+  image).
 - **Contact** — phone, WhatsApp number (with +91), email, office address and Google Maps link. These are used
   across the whole site, including the WhatsApp buttons.
 - **Homepage** — the large headline, the line under it, the main photo (a wide, bright photo works best) and the
@@ -66,7 +69,12 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
 - **Testimonials** — only real words from real clients, with their permission. If this is empty, the section is
   simply not shown.
 - **Other pages** — headings and texts of the Properties and Contact pages, the contact band and the footer.
+- **Questions** — the common questions shown on the homepage and the Contact page. Clear, true answers to what
+  people really ask help you appear on Google and in AI answers (ChatGPT, Google's AI Overviews). Add the questions
+  your callers ask most; empty the list to hide the section.
 - **Social** — links to your Instagram, Facebook, YouTube, LinkedIn or X pages.
+- **Google & SEO** — the title Google shows after your company name (mention your city, e.g. *Property Dealer in
+  Gurugram*), and the Google Search Console verification tag (see *Getting found on Google* below).
 
 Tap **Save settings** at the bottom after changing text. Photos save as soon as they upload. Changes appear on the
 website immediately.
@@ -85,14 +93,13 @@ Both websites are managed from one admin area, with the same login (you can sign
 - **Properties and photos are shared.** Add or change a property once and it appears on both.
 - **Company details are separate.** At the top of **Settings**, choose the website first, then edit its name, logo,
   phone, WhatsApp and texts.
-- **The second website has three more tabs in Settings:**
+- **The second website has two more tabs in Settings:**
   - **Home sections** — browse by type (texts and photos), budget buttons, "How it works", services, the loan
     calculator and the enquiry form.
   - **Guides** — your articles. Tap a guide to edit it, or **Add a guide**; it gets its own page and appears in the
     menu lists by itself. You can also choose which property pages suggest it.
-  - **Questions** — the common questions and answers.
 
-  Each part has a **Show on the website** switch. Switching it off hides it and keeps your text.
+  Each part, and the questions, has a **Show on the website** switch. Switching it off hides it and keeps your text.
 - **Everything there is already filled in** so the website is complete from the first day. Read it once before launch
   and change what doesn't fit. For example, the *Selling or letting* service invites owners to send you their
   property: remove it if you don't offer that.
@@ -101,6 +108,22 @@ Both websites are managed from one admin area, with the same login (you can sign
 - **Enquiries** from both arrive in the same list. Each one says which company the visitor wrote to, and
   **Reply on WhatsApp** uses that company's name.
 - A change shows straight away on the website whose admin you are using, and within about 5 minutes on the other.
+
+## Getting found on Google
+
+The website already does the technical part: every page has its own title, description and link preview, Google gets
+a list of all your pages (sitemap.xml), and each property is described to Google as a listing with its price and
+location. What only you can do:
+
+1. **Google Search Console** (free). Go to search.google.com/search-console, add your website address as a
+   **URL prefix** property, choose **HTML tag**, copy the tag, paste it in **Settings → Google & SEO**, save, then press
+   **Verify**. Then open **Sitemaps** and submit `sitemap.xml`. Do this once for each website.
+2. **Bing Webmaster Tools** (free, bing.com/webmasters): sign in and choose **Import from Google Search Console**. Bing
+   also feeds ChatGPT search and Microsoft Copilot.
+3. **Google Business Profile** (free, business.google.com): the biggest step for "property dealer near me" searches
+   and Google Maps. Use exactly the same company name, address and phone as on the website, and add your website link.
+4. **Keep it fresh:** add new properties, mark sold ones, and keep the questions and texts true. Ask happy clients to
+   leave a Google review on your Business Profile.
 
 ## Before going live: remove the sample listings
 

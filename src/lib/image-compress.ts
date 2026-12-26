@@ -8,7 +8,7 @@
  */
 export type PreparedImage = {
   blob: Blob
-  contentType: "image/webp" | "image/jpeg"
+  contentType: "image/webp" | "image/jpeg" | "image/png"
   width: number
   height: number
   blurDataUrl: string
@@ -17,10 +17,11 @@ export type PreparedImage = {
 const MAX_EDGE = 2400
 const QUALITY = 0.82
 
-export async function prepareImage(file: File): Promise<PreparedImage> {
+/** `png`: a small PNG instead, for the site icon (next/og cannot draw WebP). PNG keeps transparency everywhere. */
+export async function prepareImage(file: File, { png = false } = {}): Promise<PreparedImage> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" })
   try {
-    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, (png ? 512 : MAX_EDGE) / Math.max(bitmap.width, bitmap.height))
     const width = Math.round(bitmap.width * scale)
     const height = Math.round(bitmap.height * scale)
 
@@ -33,9 +34,9 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     ctx.drawImage(bitmap, 0, 0, width, height)
 
     // Safari < 17 cannot encode WebP and silently returns PNG — fall back to JPEG in that case.
-    let blob = await toBlob(canvas, "image/webp", QUALITY)
-    let contentType: PreparedImage["contentType"] = "image/webp"
-    if (!blob || blob.type !== "image/webp") {
+    let contentType: PreparedImage["contentType"] = png ? "image/png" : "image/webp"
+    let blob = await toBlob(canvas, contentType, QUALITY)
+    if (!png && (!blob || blob.type !== "image/webp")) {
       blob = await toBlob(canvas, "image/jpeg", QUALITY)
       contentType = "image/jpeg"
     }

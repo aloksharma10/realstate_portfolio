@@ -4,6 +4,7 @@ import { Reveal } from "@/components/motion/reveal"
 import { ModernContact } from "@/components/modern/contact"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { EnquiryForm } from "@/components/website/enquiry-form"
+import { Questions } from "@/components/website/home-sections"
 import { PageHeader } from "@/components/website/page-header"
 import { getSiteSettings } from "@/lib/data/settings"
 import { pageMetadata } from "@/lib/seo"
@@ -101,6 +102,7 @@ export default async function ContactPage() {
           </Reveal>
         </div>
       </section>
+      <Questions texts={texts} items={s.page_content.classic.faqs} />
     </>
   )
 }

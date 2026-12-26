@@ -47,6 +47,9 @@ const limits = (values: number[]) =>
     .max(8)
     .default(values.map((amount) => ({ amount })))
 
+/** Common questions. Both layouts start with the same ones: they describe what the website does, so they are true for either. */
+const faqs = z.array(z.object({ q: line(160), a: line(1200) })).max(30).default(defaults.FAQS)
+
 /** Sections the owner can switch off without losing their text. */
 export const MODERN_SECTIONS = ["browse", "steps", "services", "loan", "guides", "faq", "enquiry"] as const
 export type ModernSection = (typeof MODERN_SECTIONS)[number]
@@ -107,12 +110,26 @@ export const modernSchema = section({
   tell_us: lines.default(defaults.TELL_US),
   owners_tell_us: lines.default(defaults.OWNERS_TELL_US),
   facts: z.array(z.object({ title: line(60), description: line(240) })).max(8).default(defaults.LISTING_FACTS),
-  faqs: z.array(z.object({ q: line(160), a: line(1200) })).max(30).default(defaults.FAQS),
+  faqs,
   guides: guides.default(defaults.GUIDES.map((g) => guideSchema.parse({ ...g }))),
 })
 export type ModernContent = z.output<typeof modernSchema>
 
-export const classicSchema = section({ texts: texts(defaults.CLASSIC_TEXTS) })
+export const classicSchema = section({ texts: texts(defaults.CLASSIC_TEXTS), faqs })
+
+/**
+ * Google Search Console's "HTML tag" check. Owners usually paste the whole tag, so only the code inside
+ * content="…" is kept; it is printed into every page's <head>, hence the strict character check.
+ */
+export const seoSchema = section({
+  google_verification: z
+    .string()
+    .trim()
+    .max(300)
+    .transform((v) => v.match(/content\s*=\s*["']([^"']*)["']/i)?.[1].trim() ?? v)
+    .refine((v) => /^[\w-]{0,100}$/.test(v), "Paste the tag from Search Console, or just the code inside content=\"…\"")
+    .default(""),
+})
 
 /** How big and how bold the company name and the homepage headline are (lib/look.ts). Defaults: the original look. */
 const textSize = z.enum(TEXT_SIZES)
@@ -127,8 +144,8 @@ export const lookSchema = section({
 })
 export type Look = z.output<typeof lookSchema>
 
-/** Photos on the modern home page. Saved on upload, apart from the text form. */
-export const CONTENT_PHOTOS = ["apartment", "villa", "independent_house", "builder_floor", "office", "guides"] as const
+/** Pictures kept in page_content.photos: the modern home page photos, and the favicon. Saved on upload, apart from the text form. */
+export const CONTENT_PHOTOS = ["apartment", "villa", "independent_house", "builder_floor", "office", "guides", "favicon"] as const
 export type ContentPhoto = (typeof CONTENT_PHOTOS)[number]
 
 export const guidePath = (slug: string) => `/guides/${slug}`

@@ -46,12 +46,13 @@ const TABS: { value: Tab; label: string; only?: Layout }[] = [
   { value: "homepage", label: "Homepage" },
   { value: "sections", label: "Home sections", only: "modern" },
   { value: "guides", label: "Guides", only: "modern" },
-  { value: "questions", label: "Questions", only: "modern" },
+  { value: "questions", label: "Questions" },
   { value: "highlights", label: "Highlights" },
   { value: "about", label: "About page" },
   { value: "testimonials", label: "Testimonials" },
   { value: "pages", label: "Other pages" },
   { value: "social", label: "Social" },
+  { value: "seo", label: "Google & SEO" },
 ]
 
 const TEXTS: Record<Layout, Record<string, TextDef>> = { modern: MODERN_TEXTS, classic: CLASSIC_TEXTS }
@@ -80,11 +81,12 @@ function tabWithError(errors: FieldErrors<SettingsInput>): Tab | null {
   const m = pc?.modern
   if (m?.popular) return "homepage"
   if (m?.guides) return "guides"
-  if (m?.faqs) return "questions"
+  if (m?.faqs || pc?.classic?.faqs) return "questions"
   if (m?.facts) return "about"
   if (m?.owners_tell_us) return "pages"
   if (m) return "sections"
   if (errors.social_links) return "social"
+  if (pc?.seo) return "seo"
   return null
 }
 
@@ -105,7 +107,7 @@ function toFormValues(s: SiteSettings): SettingsInput {
 }
 
 /** Admin photo names of the home page tiles; the rest are described where they are used. */
-const TILE_PHOTOS = CONTENT_PHOTOS.filter((k) => k !== "guides")
+const TILE_PHOTOS = CONTENT_PHOTOS.filter((k) => k !== "guides" && k !== "favicon")
 
 export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; isThisSite: boolean; settings: SiteSettings }) {
   const layout: Layout = SITES[site].layout
@@ -199,6 +201,16 @@ export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; is
                   />
                 </div>
               )}
+              <SiteImageField
+                site={site}
+                field="favicon"
+                label="Favicon (site icon)"
+                hint="The small picture in the browser tab, in bookmarks and next to your website in Google results. Use a square picture of at least 192 × 192 pixels: the symbol from your logo works best, without small text. Until you add one, the first letter of the company name is used."
+                path={settings.page_content.photos.favicon}
+                fallbackNote="Using the first letter of the company name"
+                className="aspect-square sm:w-32"
+                fit="contain"
+              />
               <Text
                 name="about_description"
                 label="About the company"
@@ -324,6 +336,27 @@ export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; is
 
           {modern ? <ModernTabs site={site} photos={settings.page_content.photos} /> : null}
 
+          <TabsContent value="questions">
+            <Card
+              title="Common questions"
+              description={`Shown on the homepage and the Contact page.${modern ? "" : " Leave the list empty to hide them."} Clear answers to what people really ask help your website appear on Google and in AI answers such as ChatGPT. Keep every answer true for your business.`}
+            >
+              {modern ? <Show section="faq" /> : null}
+              <Texts layout={layout} tab="questions" />
+              <ListEditor
+                name={modern ? "page_content.modern.faqs" : "page_content.classic.faqs"}
+                itemLabel="Question"
+                addLabel="Add a question"
+                max={30}
+                titleKey="q"
+                fields={[
+                  { key: "q", label: "Question", maxLength: 160 },
+                  { key: "a", label: "Answer", multiline: true, maxLength: 1200 },
+                ]}
+              />
+            </Card>
+          </TabsContent>
+
           <TabsContent value="highlights">
             <Card
               title="Numbers"
@@ -446,6 +479,27 @@ export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; is
                   <Text key={k} name={`social_links.${k}`} label={SOCIAL_LABELS[k]} type="url" placeholder="https://" />
                 ))}
               </div>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="seo">
+            <Card
+              title="How Google shows your website"
+              description="Mention your city or area in the title, e.g. “Property Dealer in Gurugram”, so local searches find you. The text under the title on Google is the homepage sub-heading (Homepage tab)."
+            >
+              <Texts layout={layout} tab="seo" />
+            </Card>
+            <Card
+              title="Google Search Console"
+              description="Free from Google: it shows which searches find your website and tells Google about new pages. In Search Console add your website address as a “URL prefix” property, choose “HTML tag”, paste the tag here, save, then press Verify there. After that, submit sitemap.xml under Sitemaps."
+            >
+              <Text
+                name="page_content.seo.google_verification"
+                label="Verification tag or code"
+                maxLength={300}
+                placeholder='<meta name="google-site-verification" content="…" />'
+                hint="Paste the whole tag or only the code inside content=“…”. Each website needs its own."
+              />
             </Card>
           </TabsContent>
         </Tabs>
@@ -614,23 +668,6 @@ function ModernTabs({ site, photos }: { site: SiteKey; photos: SiteSettings["pag
         </Card>
       </TabsContent>
 
-      <TabsContent value="questions">
-        <Card title="Common questions" description="Shown on the homepage and the Contact page.">
-          <Show section="faq" />
-          <Texts layout="modern" tab="questions" />
-          <ListEditor
-            name="page_content.modern.faqs"
-            itemLabel="Question"
-            addLabel="Add a question"
-            max={30}
-            titleKey="q"
-            fields={[
-              { key: "q", label: "Question", maxLength: 160 },
-              { key: "a", label: "Answer", multiline: true, maxLength: 1200 },
-            ]}
-          />
-        </Card>
-      </TabsContent>
     </>
   )
 }

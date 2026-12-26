@@ -387,6 +387,59 @@ try {
   await saveSettings()
   check("…and changes back", await pageHas("/contact", "E2E heading for ", false))
 
+  // ---------------- Google & SEO: site icon, favicon upload, Search Console tag, common questions ----------------
+  const png = async (path) => {
+    const r = await fetch(BASE + path)
+    return { type: r.headers.get("content-type"), bytes: Buffer.from(await r.arrayBuffer()) }
+  }
+  const iconIs = async (wanted, same = true) => {
+    for (let i = 0; i < 10; i++) {
+      if ((await png("/icon")).bytes.equals(wanted.bytes) === same) return true
+      await new Promise((r) => setTimeout(r, 1000))
+    }
+    return false
+  }
+  const homeHtml = await (await fetch(BASE + "/")).text()
+  const iconLinks = homeHtml.match(/<link rel="(?:shortcut icon|icon|apple-touch-icon)"[^>]*>/g) ?? []
+  check("the page names one site icon and one Apple icon, both generated (no default favicon.ico)", iconLinks.length === 2 && iconLinks.every((l) => /href="\/(icon|apple-icon)\?/.test(l)), iconLinks.join(" "))
+  const monogram = await png("/icon")
+  check("site icon: a square 192px PNG", monogram.type === "image/png" && monogram.bytes.readUInt32BE(16) === 192 && monogram.bytes.readUInt32BE(20) === 192)
+  check("/favicon.ico gives the same icon", (await png("/favicon.ico")).bytes.equals(monogram.bytes))
+  const appleIcon = await png("/apple-icon")
+  check("Apple home-screen icon: a 180px PNG", appleIcon.type === "image/png" && appleIcon.bytes.readUInt32BE(16) === 180)
+  check("homepage tells Google the site name (WebSite data)", homeHtml.includes('"@type":"WebSite"') && homeHtml.includes('"@id":"'))
+  check("common questions are on the homepage and the Contact page", (await pageHas("/", "How do I arrange a visit?")) && (await pageHas("/contact", "How do I arrange a visit?")))
+
+  await openTab("Company")
+  const favField = `[...document.querySelectorAll("span")].find((s) => s.innerText.trim() === "Favicon (site icon)")?.parentElement`
+  await waitFor(`!!${favField}?.querySelector('input[type="file"]')`)
+  await evaluate(`${favField}.querySelector('input[type="file"]').setAttribute("data-e2e", "favicon")`)
+  const { root: settingsRoot } = await send("DOM.getDocument")
+  const { nodeId: favNode } = await send("DOM.querySelector", { nodeId: settingsRoot.nodeId, selector: '[data-e2e="favicon"]' })
+  await send("DOM.setFileInputFiles", { nodeId: favNode, files: [PHOTO2] })
+  check("favicon uploads in Settings", await waitFor(`document.body.innerText.includes("Favicon (site icon) updated.")`, 40000))
+  const favPath = (await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=page_content`))[0]?.page_content?.photos?.favicon
+  check("…is saved with the site's photos, as a PNG", /^site\/[0-9a-f-]{36}\.png$/.test(favPath ?? ""), favPath)
+  check("…and becomes the site icon", await iconIs(monogram, false))
+  // A blank 192px PNG is well under 1 KB; the photo drawn in it is tens of KB.
+  const uploadedIcon = await png("/icon")
+  check("…drawn, not blank", uploadedIcon.bytes.length > 4000, `${uploadedIcon.bytes.length} bytes`)
+  await waitFor(`!![...${favField}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Remove")`)
+  await evaluate(`[...${favField}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Remove").click()`)
+  check("removing it brings back the first-letter icon", await iconIs(monogram))
+  const favLeft = await rest(`/storage/v1/object/list/property-images`, { method: "POST", body: JSON.stringify({ prefix: "site", search: favPath?.slice(5) ?? "-", limit: 10 }) })
+  check("…and deletes the file", Array.isArray(favLeft) && favLeft.length === 0, JSON.stringify(favLeft))
+
+  const verification = '[name="page_content.seo.google_verification"]'
+  await openTab("Google & SEO")
+  await waitFor(`!!document.querySelector('${verification}')`)
+  await fill(verification, '<meta name="google-site-verification" content="e2e-Code_123" />')
+  await saveSettings()
+  check("Search Console tag pasted in Settings is printed on the homepage", await pageHas("/", 'name="google-site-verification" content="e2e-Code_123"'))
+  await fill(verification, "")
+  await saveSettings()
+  check("…and is gone once cleared", await pageHas("/", "google-site-verification", false))
+
   if (SITE !== "second") {
     // Size and weight of the company name and headline are chosen in Settings too
     const pick = (name, value) =>
@@ -459,6 +512,10 @@ try {
     await rest(`/rest/v1/properties?id=eq.${p.id}`, { method: "DELETE" })
   }
   await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}`, { method: "DELETE" })
+  // A crash between the favicon upload and its removal would leave the test file in storage.
+  const favLeftover = (await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=page_content`))?.[0]?.page_content?.photos?.favicon
+  if (favLeftover && favLeftover !== original.page_content?.photos?.favicon)
+    await rest("/storage/v1/object/property-images", { method: "DELETE", body: JSON.stringify({ prefixes: [favLeftover] }) })
   // Matters after a crash before the UI restore: a direct write skips cache invalidation, so the public
   // pages may show test values until their cache expires or the server restarts.
   await rest(`/rest/v1/site_settings?id=eq.${SITE}`, { method: "PATCH", body: JSON.stringify(original) })

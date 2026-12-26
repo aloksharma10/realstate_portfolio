@@ -10,6 +10,7 @@ export function SectionHeading({
   className,
   action,
   as: Heading = "h2",
+  id,
 }: {
   eyebrow?: string
   title: string
@@ -19,6 +20,8 @@ export function SectionHeading({
   className?: string
   action?: React.ReactNode
   as?: "h1" | "h2"
+  /** For the section's aria-labelledby. */
+  id?: string
 }) {
   return (
     <Reveal
@@ -35,7 +38,10 @@ export function SectionHeading({
             {eyebrow}
           </p>
         ) : null}
-        <Heading className={cn("text-title", tone === "light" ? "text-white" : "text-primary")}>{title}</Heading>
+        {/* Not through cn(): it takes the custom size utility text-title for a colour and drops it, leaving 16px text. */}
+        <Heading id={id} className={tone === "light" ? "text-title text-white" : "text-title text-primary"}>
+          {title}
+        </Heading>
         {description ? (
           <p className={cn("text-base leading-relaxed md:text-lg", tone === "light" ? "text-white/70" : "text-muted-foreground")}>
             {description}

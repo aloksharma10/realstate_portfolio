@@ -6,11 +6,15 @@ import type { PropertyDetail, SiteSettings } from "@/types"
 
 // Only fields that are actually filled in are emitted — structured data must be truthful.
 
+/** One id for the company on every page, so search engines join what each page says about it. */
+const COMPANY_ID = absoluteUrl("/#company")
+
 export function agentSchema(s: SiteSettings) {
   const phone = normalizePhone(s.phone)
   return {
     "@context": "https://schema.org",
     "@type": "RealEstateAgent",
+    "@id": COMPANY_ID,
     name: s.company_name,
     url: absoluteUrl("/"),
     ...(s.logo_path ? { logo: storageUrl(s.logo_path) } : {}),
@@ -19,7 +23,19 @@ export function agentSchema(s: SiteSettings) {
     ...(phone ? { telephone: `+${phone}` } : {}),
     ...(s.email ? { email: s.email } : {}),
     ...(s.address ? { address: s.address } : {}),
+    ...(s.office_maps_url ? { hasMap: s.office_maps_url } : {}),
     ...(Object.values(s.social_links).length ? { sameAs: Object.values(s.social_links) } : {}),
+  }
+}
+
+/** Homepage only. Google reads the site name it shows in results from this. */
+export function websiteSchema(s: SiteSettings) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: s.company_name,
+    url: absoluteUrl("/"),
+    publisher: { "@id": COMPANY_ID },
   }
 }
 
