@@ -74,7 +74,7 @@ async function Results({ searchParams }: Props) {
 
 /** Nothing to show: offer the enquiry form with the search already written out, so the visit isn't wasted. */
 function NoResults({ c, filters, whatsappHref }: { c: ModernContent; filters: PropertyFilters; whatsappHref: string | null }) {
-  const filtered = filtersToQuery({ ...filters, sort: "newest", page: 1 }) !== ""
+  const filtered = filtersToQuery({ ...filters, sort: "recommended", page: 1 }) !== ""
   return (
     <div className="grid gap-8 rounded-3xl bg-secondary p-6 sm:p-8 xl:grid-cols-[1fr_1.2fr] xl:gap-12">
       <div>

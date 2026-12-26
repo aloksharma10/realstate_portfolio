@@ -146,6 +146,8 @@ const clickText = (tag, label) =>
   })()`)
 
 const original = (await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=whatsapp_number,page_content`))[0]
+// This website's arranged order, restored at the end (an empty list clears it).
+const originalOrder = (await rest(`/rest/v1/properties?select=id&site_positions->>${SITE}=not.is.null&order=site_positions->${SITE}.asc`)).map((p) => p.id)
 if (!original) throw new Error(`Save the "${SITE}" website's company details in /admin/settings before running this.`)
 const outsider = { email: "e2e-visitor@parmar.local", password: "visitor-pass-123" }
 const E2E_PHONE = "9810012345"
@@ -217,17 +219,19 @@ try {
   check("slug auto-generated from title + locality", slug === "e2e-test-penthouse-sector-42", slug)
   check("price shown in words", (await text()).includes("1.25 Crore"))
   await clickText("button", "Save & add photos")
-  const editPath = await waitFor(`location.pathname.endsWith("/edit") && location.pathname`)
-  check("create → redirected to edit#photos", !!editPath, editPath ?? "")
-  const propertyId = editPath?.split("/")[3]
-  const row = (await rest(`/rest/v1/properties?id=eq.${propertyId}&select=is_published,price,slug`))[0]
+  check("create → the photos window opens on the same page", await waitFor(`document.querySelector('[role="dialog"]')?.innerText.includes("Add photos") && location.pathname === "/admin/properties/new"`))
+  const row = (await rest(`/rest/v1/properties?slug=eq.${slug}&select=id,is_published,price`))[0]
+  const propertyId = row?.id
   check("saved as draft with numeric price", row && row.is_published === false && Number(row.price) === 12500000, JSON.stringify(row))
+  const PUBLISH_NOW = `[...document.querySelectorAll('[role="dialog"] button')].find(b => b.innerText.trim() === "Publish now")`
+  check("Publish now waits for a photo", await evaluate(`(${PUBLISH_NOW})?.disabled === true`))
+  await shot("admin-photos-window-1440")
 
   // ---------------- Upload 2 photos ----------------
   const { root } = await send("DOM.getDocument")
-  const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: '#photos input[type="file"]' })
+  const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: '[role="dialog"] input[type="file"]' })
   await send("DOM.setFileInputFiles", { nodeId, files: [PHOTO1, PHOTO2] })
-  check("2 photos uploaded and shown", await waitFor(`document.querySelectorAll("#photos ul li img").length === 2`, 40000))
+  check("2 photos uploaded and shown", await waitFor(`document.querySelectorAll('[role="dialog"] ul li img').length === 2`, 40000))
   const imgs = await rest(`/rest/v1/property_images?property_id=eq.${propertyId}&select=id,storage_path,sort_order,blur_data_url,width&order=sort_order`)
   check("2 image rows with blur + dimensions", imgs.length === 2 && imgs.every((i) => i.blur_data_url?.startsWith("data:image/") && i.width > 0), imgs.map((i) => i.storage_path).join(", "))
 
@@ -237,13 +241,19 @@ try {
   const reordered = await rest(`/rest/v1/property_images?property_id=eq.${propertyId}&select=id&order=sort_order`)
   check("'Set as cover' reorders in the DB", reordered[0]?.id === imgs[1].id)
 
-  // ---------------- Publish from the form ----------------
-  const PUBLISHED = `[...document.querySelectorAll('[role="switch"]')].find(s => s.closest('[data-slot="form-item"]')?.innerText.includes("Published"))`
-  check("Published switch enabled once photos exist", await waitFor(`(${PUBLISHED})?.disabled === false`))
-  await evaluate(`(${PUBLISHED}).click()`)
-  check("toggling Published marks the form dirty", await waitFor(`!document.querySelector('[inert] button[type="submit"]') && (${PUBLISHED}).getAttribute("aria-checked") === "true"`))
+  // ---------------- Publish from the photos window ----------------
+  check("Publish now is enabled once the photos are in", await waitFor(`(${PUBLISH_NOW})?.disabled === false`))
+  await evaluate(`(${PUBLISH_NOW}).click()`)
+  check("publish → back to the list with a toast", await waitFor(`location.pathname === "/admin/properties" && document.body.innerText.includes("Published — it is now live")`))
+
+  // ---------------- The edit form still saves ----------------
+  await goto(`/admin/properties/${propertyId}/edit`)
+  const formSwitch = (label) => `[...document.querySelectorAll('[role="switch"]')].find(s => s.closest('[data-slot="form-item"]')?.innerText.includes(${JSON.stringify(label)}))`
+  check("edit page shows it as published", await waitFor(`(${formSwitch("Published")})?.getAttribute("aria-checked") === "true"`))
+  await evaluate(`(${formSwitch("Featured")}).click()`)
+  check("changing a switch marks the form dirty", await waitFor(`!document.querySelector('[inert] button[type="submit"]')`))
   await clickText("button", "Save changes")
-  check("publish + save → toast", await waitFor(`document.body.innerText.includes("Changes saved")`))
+  check("edit + save → toast", await waitFor(`document.body.innerText.includes("Changes saved")`))
   await new Promise((r) => setTimeout(r, 800))
   await shot("admin-edit-1440", true)
   await viewport(375, 812, true)
@@ -282,6 +292,13 @@ try {
   await fill('input[name="locality"]', "Sector 42")
   await clickText("button", "Save & add photos")
   check("duplicate slug → friendly error", await waitFor(`document.body.innerText.includes("already used")`))
+  await fill('input[name="slug"]', "e2e-draft-only")
+  await clickText("button", "Save & add photos")
+  await waitFor(`!!document.querySelector('[role="dialog"]')`)
+  await clickText("button", "Save as draft")
+  await waitFor(`location.pathname === "/admin/properties"`)
+  const draft = (await rest(`/rest/v1/properties?slug=eq.e2e-draft-only&select=is_published`))[0]
+  check("photos window: Save as draft → back to the list, still a draft", (await evaluate("location.pathname")) === "/admin/properties" && draft?.is_published === false)
 
   // ---------------- Unpublish → not found ----------------
   await goto("/admin/properties?q=penthouse")
@@ -302,6 +319,27 @@ try {
   const leftRows = await rest(`/rest/v1/properties?id=eq.${propertyId}&select=id`)
   const leftFiles = await rest(`/storage/v1/object/list/property-images`, { method: "POST", body: JSON.stringify({ prefix: `properties/${propertyId}`, limit: 10 }) })
   check("row and storage files removed", leftRows.length === 0 && Array.isArray(leftFiles) && leftFiles.length === 0, `files left: ${JSON.stringify(leftFiles)}`)
+
+  // ---------------- Arrange order (this website only) ----------------
+  const other = SITE === "main" ? "second" : "main"
+  const positions = (site) => rest(`/rest/v1/properties?select=id,pos:site_positions->${site}&order=id`)
+  const otherBefore = JSON.stringify(await positions(other))
+  await goto("/admin/properties/arrange")
+  await waitFor(`document.querySelectorAll("ol li").length > 1`)
+  const arranged = () => evaluate(`[...document.querySelectorAll("ol li p.font-medium")].map(p => p.innerText)`)
+  const before = await arranged()
+  await evaluate(`document.querySelector('ol li button[aria-label$=" down"]').click()`)
+  check("arrange: the arrows move a listing", (await arranged())[1] === before[0], (await arranged()).slice(0, 2).join(" | "))
+  await clickText("button", "Save order")
+  check("arrange: order saved", await waitFor(`document.body.innerText.includes("Order saved for")`))
+  const listHtml = await (await fetch(`${BASE}/properties`)).text()
+  const firstSlug = listHtml.match(/href="\/properties\/([a-z0-9-]+)"/)?.[1]
+  const firstTitle = (await rest(`/rest/v1/properties?slug=eq.${firstSlug}&select=title`))[0]?.title
+  check("arrange: the Properties page follows the new order", firstTitle === before[1], `${firstTitle} (expected ${before[1]})`)
+  check("arrange: the other website's order is untouched", JSON.stringify(await positions(other)) === otherBefore)
+  await shot("admin-arrange-1440")
+  // Leave with an unsaved move: the browser's "unsaved changes" warning must fire (checked at the end).
+  await evaluate(`document.querySelector('ol li button[aria-label$=" down"]').click()`)
 
   // ---------------- Settings save ----------------
   await goto("/admin/settings")
@@ -512,6 +550,7 @@ try {
     await rest(`/rest/v1/properties?id=eq.${p.id}`, { method: "DELETE" })
   }
   await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}`, { method: "DELETE" })
+  await rest("/rest/v1/rpc/set_site_order", { method: "POST", body: JSON.stringify({ p_site: SITE, p_property_ids: originalOrder }) })
   // A crash between the favicon upload and its removal would leave the test file in storage.
   const favLeftover = (await rest(`/rest/v1/site_settings?id=eq.${SITE}&select=page_content`))?.[0]?.page_content?.photos?.favicon
   if (favLeftover && favLeftover !== original.page_content?.photos?.favicon)

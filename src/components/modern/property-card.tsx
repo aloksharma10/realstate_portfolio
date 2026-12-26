@@ -34,10 +34,11 @@ export function ModernPropertyCard({ property: p, wide = false }: { property: Pr
       </div>
 
       <div className={cn("flex flex-1 flex-col gap-1.5 p-4", wide && "sm:p-6")}>
-        <p className={cn("text-xl leading-tight font-bold tracking-tight", wide && "sm:text-2xl")}>
+        {/* flex-wrap: "Negotiable" moves under the price on a narrow card instead of sticking out of it. */}
+        <p className={cn("flex flex-wrap items-baseline gap-x-2 text-xl leading-tight font-bold tracking-tight", wide && "sm:text-2xl")}>
           {formatPrice(p)}
           {p.is_negotiable && p.price !== null ? (
-            <span className="ml-2 align-middle text-xs font-medium tracking-normal text-muted-foreground">Negotiable</span>
+            <span className="text-xs font-medium tracking-normal text-muted-foreground">Negotiable</span>
           ) : null}
         </p>
         <h3 className={cn("leading-snug font-medium", wide && "sm:text-lg")}>

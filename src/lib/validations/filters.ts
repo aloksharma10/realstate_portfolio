@@ -21,7 +21,7 @@ export const propertyFiltersSchema = z.object({
   status: z.enum(STATUSES).optional().catch(undefined),
   min: money,
   max: money,
-  sort: z.enum(SORTS).catch("newest").default("newest"),
+  sort: z.enum(SORTS).catch("recommended").default("recommended"),
   page: z.coerce.number().int().min(1).max(500).catch(1).default(1),
 })
 
@@ -44,7 +44,7 @@ export function filtersToQuery(f: Partial<PropertyFilters>): string {
   const qs = new URLSearchParams()
   for (const [key, value] of Object.entries(f)) {
     if (value === undefined || value === null || value === "") continue
-    if (key === "sort" && value === "newest") continue
+    if (key === "sort" && value === "recommended") continue
     if (key === "page" && value === 1) continue
     qs.set(key, String(value))
   }

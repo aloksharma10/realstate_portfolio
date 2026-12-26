@@ -58,7 +58,9 @@ export default async function DashboardPage() {
         ))}
       </ul>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      {/* grid-cols-1, not a bare grid: an implicit column grows to fit the longest title or message, which pushed
+          the whole page wider than a phone screen. */}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel>
           <PanelHeading title="Recently updated" href="/admin/properties" />
           {recentProperties.length ? (

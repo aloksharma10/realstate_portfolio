@@ -1,12 +1,12 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 import { useForm, useFormContext, useWatch, type ControllerRenderProps, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
 
 import { Panel } from "@/components/admin/admin-ui"
+import { PhotosStep } from "@/components/admin/photos-step"
 import { SaveBar } from "@/components/admin/save-bar"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -89,9 +89,9 @@ function toNumber(v: unknown): number | null {
 }
 
 export function PropertyForm(props: Props) {
-  const router = useRouter()
   const isEdit = props.mode === "edit"
   const [saving, startSaving] = useTransition()
+  const [created, setCreated] = useState<{ id: string; title: string } | null>(null)
   // New listings: the web address follows the title until the owner edits it. Existing listings never
   // change it silently — links already shared on WhatsApp would break.
   const [slugTouched, setSlugTouched] = useState(isEdit)
@@ -134,15 +134,15 @@ export function PropertyForm(props: Props) {
         if (isEdit) {
           toast.success("Changes saved.")
         } else {
-          toast.success("Saved as a draft. Now add photos.")
-          router.push(`/admin/properties/${res.data.id}/edit#photos`)
+          toast.success("Saved as a draft.")
+          setCreated({ id: res.data.id, title: values.title })
         }
       }),
     () => toast.error("Please fix the highlighted fields.")
   )
 
   const priceNumber = toNumber(price)
-  const showBar = isDirty || !isEdit
+  const showBar = (isDirty || !isEdit) && !created
 
   return (
     <Form {...form}>
@@ -407,6 +407,7 @@ export function PropertyForm(props: Props) {
           onDiscard={isEdit ? () => form.reset() : undefined}
         />
       </form>
+      {created ? <PhotosStep id={created.id} title={created.title} /> : null}
     </Form>
   )
 }

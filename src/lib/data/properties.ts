@@ -2,6 +2,7 @@ import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
 import { PAGE_SIZE, type PropertyType } from "@/lib/constants"
+import { SITE, type SiteKey } from "@/lib/site"
 import { createPublicClient } from "@/lib/supabase/public"
 import { escapeLike, type PropertyFilters } from "@/lib/validations/filters"
 import type { PropertyCard, PropertyDetail, PropertyImage } from "@/types"
@@ -21,9 +22,19 @@ function toCard({ property_images, ...rest }: CardRow): PropertyCard {
   return { ...rest, cover: property_images[0] ?? null }
 }
 
+/**
+ * The order the owner arranged for a website (Admin → Properties → Arrange order). Sort ascending with nulls first,
+ * then newest first: a listing published since the last arrangement has no number yet and leads, so it is never buried.
+ */
+export function siteOrderColumn(site: SiteKey) {
+  return `site_positions->${site}`
+}
+
 function fail(what: string, message: string): never {
+  // A build against a database without the latest migration stops here, so the live version stays online.
+  const hint = message.includes("site_positions") ? " The database is missing a migration: run `pnpm exec supabase db push`." : ""
   // Plain Error: PostgrestError objects cannot cross the 'use cache' boundary intact.
-  throw new Error(`Could not load ${what}: ${message}`)
+  throw new Error(`Could not load ${what}: ${message}${hint}`)
 }
 
 export async function getFeaturedProperties(limit = 6): Promise<PropertyCard[]> {
@@ -36,6 +47,7 @@ export async function getFeaturedProperties(limit = 6): Promise<PropertyCard[]> 
     .select(CARD_FIELDS)
     .eq("is_published", true)
     .eq("is_featured", true)
+    .order(siteOrderColumn(SITE), { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: false })
     .order("sort_order", { referencedTable: "property_images", ascending: true })
     .limit(1, { referencedTable: "property_images" })
@@ -66,6 +78,7 @@ export async function searchProperties(filters: PropertyFilters): Promise<{ item
 
   if (filters.sort === "price_asc") query = query.order("price", { ascending: true, nullsFirst: false })
   if (filters.sort === "price_desc") query = query.order("price", { ascending: false, nullsFirst: false })
+  if (filters.sort === "recommended") query = query.order(siteOrderColumn(SITE), { ascending: true, nullsFirst: true })
   query = query.order("created_at", { ascending: false })
 
   const from = (filters.page - 1) * PAGE_SIZE

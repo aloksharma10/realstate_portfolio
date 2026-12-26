@@ -4,6 +4,7 @@ import { updateTag } from "next/cache"
 import { requireAdmin } from "@/lib/auth"
 import { DEMO_SLUG_PREFIX, IMAGE_BUCKET } from "@/lib/constants"
 import { propertySchema } from "@/lib/validations/property"
+import { siteKeySchema } from "@/lib/validations/settings"
 import { z } from "zod"
 import { type ActionResult, zodFieldErrors } from "./result"
 
@@ -94,6 +95,19 @@ export async function setPublished(id: string, published: boolean): Promise<Acti
   if (error) return { ok: false, error: error.message }
   if (!data) return { ok: false, error: "This property no longer exists." }
   refreshPublic(data.slug)
+  return { ok: true }
+}
+
+const siteOrderSchema = z.object({ site: siteKeySchema, ids: z.array(z.uuid()).max(2000) })
+
+/** Saves the order one website shows its listings in (the first id comes first). */
+export async function saveSiteOrder(input: unknown): Promise<ActionResult> {
+  const { supabase } = await requireAdmin()
+  const parsed = siteOrderSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Invalid order" }
+  const { error } = await supabase.rpc("set_site_order", { p_site: parsed.data.site, p_property_ids: parsed.data.ids })
+  if (error) return { ok: false, error: `Could not save the order: ${error.message}` }
+  refreshPublic()
   return { ok: true }
 }
 

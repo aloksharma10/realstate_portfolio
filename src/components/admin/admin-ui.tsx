@@ -5,6 +5,7 @@ import { ArrowLeft, ImageOff } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { DEMO_SLUG_PREFIX, STATUS_LABELS, type PropertyStatus } from "@/lib/constants"
+import { SITE_KEYS, type SiteKey } from "@/lib/site"
 import { storageUrl } from "@/lib/supabase/env"
 import type { PropertyImage } from "@/types"
 
@@ -87,5 +88,40 @@ export function DemoBadge({ slug }: { slug: string }) {
     <Badge variant="outline" className="border-gold/60 text-gold-ink" title="Sample listing — remove before going live">
       Demo
     </Badge>
+  )
+}
+
+/** The websites as pills. Plain links on purpose: a full page load triggers the browser's "unsaved changes" warning. */
+export function SitePicker({
+  path,
+  current,
+  settings,
+  children,
+}: {
+  path: string
+  current: SiteKey
+  settings: Partial<Record<SiteKey, { company_name: string }>>
+  children?: React.ReactNode
+}) {
+  return (
+    <nav aria-label="Choose a website" className="mb-6">
+      <ul className="flex flex-wrap gap-1">
+        {SITE_KEYS.map((key) => (
+          <li key={key}>
+            <a
+              href={`${path}?site=${key}`}
+              aria-current={key === current ? "page" : undefined}
+              className={cn(
+                "block rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none",
+                key === current ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/40"
+              )}
+            >
+              {settings[key]?.company_name || "Second website (not set up yet)"}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {children ? <p className="mt-2.5 text-xs text-muted-foreground">{children}</p> : null}
+    </nav>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { useRef, useState, useTransition } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 import {
   DndContext,
   KeyboardSensor,
@@ -61,10 +61,13 @@ export function ImageManager({
   propertyId,
   propertyTitle,
   initialImages,
+  onChange,
 }: {
   propertyId: string
   propertyTitle: string
   initialImages: PropertyImage[]
+  /** Told how many photos are saved and whether an upload is still running (e.g. to enable a Publish button). */
+  onChange?: (state: { photos: number; busy: boolean }) => void
 }) {
   // Local state is the source of truth after mount; server re-renders after each action are ignored here.
   const [images, setImages] = useState(initialImages)
@@ -76,6 +79,8 @@ export function ImageManager({
   const queue = useRef<Upload[]>([])
   const running = useRef(false)
   const photoNumber = useRef(initialImages.length)
+  // A server-stable id: without it dnd-kit numbers its screen-reader hints differently on the server and in the browser.
+  const dndId = useId()
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -83,6 +88,9 @@ export function ImageManager({
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
+
+  const busy = uploads.some((u) => u.stage !== "error")
+  useEffect(() => onChange?.({ photos: images.length, busy }), [onChange, images.length, busy])
 
   const patch = (key: string, p: Partial<Upload>) =>
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...p } : u)))
@@ -291,6 +299,7 @@ export function ImageManager({
             The first photo is the cover. Drag to reorder (on a phone, press and hold), or focus the handle and use the arrow keys.
           </p>
           <DndContext
+            id={dndId}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={onDragEnd}
@@ -406,7 +415,7 @@ function SortableTile({
           placeholder="Describe this photo"
           className="h-8 text-xs md:text-xs"
         />
-        <div className="flex items-center justify-between gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           {index > 0 ? (
             <Button size="xs" variant="ghost" onClick={() => onCover(image.id)}>
               Set as cover

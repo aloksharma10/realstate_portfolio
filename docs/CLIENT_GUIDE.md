@@ -19,7 +19,10 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
      check the zeros. For rentals, enter the monthly rent. Leave it empty to show *Price on request*.
    - **Description, rooms, area, location** — the more you add, the better buyers can judge it.
    - **Google Maps link** — in Google Maps, find the place, tap **Share → Copy link**, and paste it.
-3. Tap **Save & add photos**. The property is saved as a *draft* (not visible to the public yet).
+3. Tap **Save & add photos**. The property is saved as a *draft* (not visible to the public yet), and a window
+   opens for its photos.
+4. Add the photos (see below), then tap **Publish now** to put it on the website. Or tap **Save as draft** to
+   publish it later.
 
 ## Photos
 
@@ -33,14 +36,26 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
 
 ## Making a property visible
 
-- Open the property and switch on **Published**, then **Save changes**. Or use the switch in the **Live** column of
-  the Properties list.
+- Right after adding it: **Publish now** in the photos window.
+- Later: open the property and switch on **Published**, then **Save changes**. Or use the switch in the **Live**
+  column of the Properties list.
 - A property needs at least one photo before it can be published.
 - **Featured** properties appear on the homepage.
 - When a property is sold or rented, change **Status** to *Sold* or *Rented* instead of deleting it. It stays on
   the site as proof of your track record, and visitors are invited to ask about similar properties.
 - To hide a property without deleting it, switch **Published** off.
 - **Delete** (the ⋯ menu in the Properties list) removes the property and its photos permanently.
+
+## Choosing the order of your listings
+
+**Properties → Arrange order** sets which listings come first on the Properties page and in the homepage's featured
+section.
+
+- Choose the website at the top. Each website keeps its own order.
+- Drag a listing by its handle (on a phone, press and hold first), or use the up and down arrows. Then tap
+  **Save order**.
+- A listing you publish later appears at the top until you arrange the list again.
+- Visitors can still sort by newest or by price; the order you choose is what they see first.
 
 ## Enquiries
 
@@ -90,7 +105,8 @@ Tips:
 
 Both websites are managed from one admin area, with the same login (you can sign in on either address).
 
-- **Properties and photos are shared.** Add or change a property once and it appears on both.
+- **Properties and photos are shared.** Add or change a property once and it appears on both. Only the order they
+  are shown in is chosen per website (**Properties → Arrange order**).
 - **Company details are separate.** At the top of **Settings**, choose the website first, then edit its name, logo,
   phone, WhatsApp and texts.
 - **The second website has two more tabs in Settings:**

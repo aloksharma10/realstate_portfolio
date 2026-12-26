@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(50);
+select plan(56);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (inserted as the migration owner, so RLS does not apply here)
@@ -115,6 +115,10 @@ select throws_ok(
        array['cccccccc-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001']::uuid[]) $$,
   '42501', null, 'anon: cannot call the reorder function'
 );
+select throws_ok(
+  $$ select public.set_site_order('main', array['bbbbbbbb-0000-4000-8000-000000000001']::uuid[]) $$,
+  '42501', null, 'anon: cannot arrange a website''s listings'
+);
 reset role;
 
 -- ===========================================================================
@@ -164,6 +168,18 @@ reset role;
 select results_eq(
   $$ select sort_order from public.property_images where id = 'cccccccc-0000-4000-8000-000000000001' $$,
   $$ values (0) $$,
+  '...but changes nothing'
+);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}', true);
+select lives_ok(
+  $$ select public.set_site_order('main', array['bbbbbbbb-0000-4000-8000-000000000001']::uuid[]) $$,
+  'non-admin: arrange call runs...'
+);
+reset role;
+select results_eq(
+  $$ select site_positions from public.properties where id = 'bbbbbbbb-0000-4000-8000-000000000001' $$,
+  $$ values ('{}'::jsonb) $$,
   '...but changes nothing'
 );
 
@@ -235,6 +251,28 @@ select results_eq(
   $$ select id::text from public.property_images where property_id = 'bbbbbbbb-0000-4000-8000-000000000001' order by sort_order $$,
   $$ values ('cccccccc-0000-4000-8000-000000000002'), ('cccccccc-0000-4000-8000-000000000001') $$,
   'admin: new order is saved (first photo = cover)'
+);
+-- now() is fixed for the whole transaction, so give the listing an old updated_at first (triggers off for that one
+-- write) — otherwise "unchanged" could not be told apart from "bumped".
+reset role;
+set local session_replication_role = replica;
+update public.properties set updated_at = '2000-01-01T00:00:00Z' where id = 'bbbbbbbb-0000-4000-8000-000000000001';
+set local session_replication_role = origin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}', true);
+select lives_ok(
+  $$ select public.set_site_order('second', array['bbbbbbbb-0000-4000-8000-000000000002', 'bbbbbbbb-0000-4000-8000-000000000001']::uuid[]) $$,
+  'admin: can arrange a website''s listings'
+);
+select results_eq(
+  $$ select id::text, site_positions from public.properties where slug like 'rls-%' and slug <> 'rls-new-listing' order by site_positions->'second' $$,
+  $$ values ('bbbbbbbb-0000-4000-8000-000000000002', '{"second": 1}'::jsonb), ('bbbbbbbb-0000-4000-8000-000000000001', '{"second": 2}'::jsonb) $$,
+  'admin: the order is saved for that website only'
+);
+select is(
+  (select updated_at from public.properties where id = 'bbbbbbbb-0000-4000-8000-000000000001'),
+  '2000-01-01T00:00:00Z'::timestamptz,
+  'admin: arranging does not count as editing the listing (updated_at unchanged)'
 );
 select isnt_empty(
   $$ delete from public.properties where slug = 'rls-new-listing' returning id $$,

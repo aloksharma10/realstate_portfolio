@@ -3,6 +3,7 @@ import "server-only"
 import { z } from "zod"
 import { requireAdmin } from "@/lib/auth"
 import { ADMIN_PAGE_SIZE, DEMO_SLUG_PREFIX } from "@/lib/constants"
+import { siteOrderColumn } from "@/lib/data/properties"
 import { toSiteSettings } from "@/lib/data/settings"
 import { escapeLike } from "@/lib/validations/filters"
 import type { SiteKey } from "@/lib/site"
@@ -78,6 +79,22 @@ export async function getAdminProperties({ q, show, page }: z.output<typeof list
   if (error?.code === "PGRST103") return { items: [], total: count ?? 0 }
   if (error) throw new Error(`Could not load properties: ${error.message}`)
   return { items: (data as unknown as RawAdminRow[]).map(toAdminRow), total: count ?? 0 }
+}
+
+/** Published listings in the order the given website shows them, for Admin → Properties → Arrange order. */
+export async function getArrangeList(site: SiteKey): Promise<AdminPropertyRow[]> {
+  const { supabase } = await requireAdmin()
+  // ponytail: loads every published listing at once; fine for one agency's portfolio (hundreds of rows).
+  const { data, error } = await supabase
+    .from("properties")
+    .select(ADMIN_ROW_FIELDS)
+    .eq("is_published", true)
+    .order(siteOrderColumn(site), { ascending: true, nullsFirst: true })
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "property_images", ascending: true })
+    .limit(1, { referencedTable: "property_images" })
+  if (error) throw new Error(`Could not load properties: ${error.message}`)
+  return (data as unknown as RawAdminRow[]).map(toAdminRow)
 }
 
 export async function countDemoProperties() {

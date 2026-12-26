@@ -89,7 +89,8 @@ function EnquiryCard({ enquiry: e, company, showCompany }: { enquiry: AdminEnqui
 
   return (
     <li>
-      <Panel className={cn("p-4 sm:p-5", isNew && "border-l-4 border-l-gold")}>
+      {/* wrap-anywhere: a long email address or pasted link must wrap instead of widening the page on a phone. */}
+      <Panel className={cn("p-4 wrap-anywhere sm:p-5", isNew && "border-l-4 border-l-gold")}>
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div>
             <p className="font-medium">

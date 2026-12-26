@@ -48,9 +48,11 @@ export const AREA_UNITS = ["sqft", "sqyd", "acre"] as const
 export type AreaUnit = (typeof AREA_UNITS)[number]
 export const AREA_UNIT_LABELS: Record<AreaUnit, string> = { sqft: "sq.ft.", sqyd: "sq.yd.", acre: "acre" }
 
-export const SORTS = ["newest", "price_asc", "price_desc"] as const
+/** "recommended" is the order the owner arranged for this website (Admin → Properties → Arrange order). */
+export const SORTS = ["recommended", "newest", "price_asc", "price_desc"] as const
 export type Sort = (typeof SORTS)[number]
 export const SORT_LABELS: Record<Sort, string> = {
+  recommended: "Recommended",
   newest: "Newest first",
   price_asc: "Price: low to high",
   price_desc: "Price: high to low",

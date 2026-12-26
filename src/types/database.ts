@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"properties": {
                   Row: {
-                    "address": string | null,"area": number | null,"area_unit": string,"bathrooms": number | null,"bedrooms": number | null,"city": string | null,"created_at": string,"currency": string,"description": string | null,"furnishing": string | null,"google_maps_url": string | null,"id": string,"is_featured": boolean,"is_negotiable": boolean,"is_published": boolean,"listing_type": string,"locality": string | null,"price": number | null,"property_type": string,"search_text": string | null,"slug": string,"status": string,"title": string,"updated_at": string
+                    "address": string | null,"area": number | null,"area_unit": string,"bathrooms": number | null,"bedrooms": number | null,"city": string | null,"created_at": string,"currency": string,"description": string | null,"furnishing": string | null,"google_maps_url": string | null,"id": string,"is_featured": boolean,"is_negotiable": boolean,"is_published": boolean,"listing_type": string,"locality": string | null,"price": number | null,"property_type": string,"search_text": string | null,"site_positions": Json,"slug": string,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"area"?: number | null,"area_unit"?: string,"bathrooms"?: number | null,"bedrooms"?: number | null,"city"?: string | null,"created_at"?: string,"currency"?: string,"description"?: string | null,"furnishing"?: string | null,"google_maps_url"?: string | null,"id"?: string,"is_featured"?: boolean,"is_negotiable"?: boolean,"is_published"?: boolean,"listing_type"?: string,"locality"?: string | null,"price"?: number | null,"property_type"?: string,"search_text"?: never,"slug": string,"status"?: string,"title": string,"updated_at"?: string
+                    "address"?: string | null,"area"?: number | null,"area_unit"?: string,"bathrooms"?: number | null,"bedrooms"?: number | null,"city"?: string | null,"created_at"?: string,"currency"?: string,"description"?: string | null,"furnishing"?: string | null,"google_maps_url"?: string | null,"id"?: string,"is_featured"?: boolean,"is_negotiable"?: boolean,"is_published"?: boolean,"listing_type"?: string,"locality"?: string | null,"price"?: number | null,"property_type"?: string,"search_text"?: never,"site_positions"?: Json,"slug": string,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"area"?: number | null,"area_unit"?: string,"bathrooms"?: number | null,"bedrooms"?: number | null,"city"?: string | null,"created_at"?: string,"currency"?: string,"description"?: string | null,"furnishing"?: string | null,"google_maps_url"?: string | null,"id"?: string,"is_featured"?: boolean,"is_negotiable"?: boolean,"is_published"?: boolean,"listing_type"?: string,"locality"?: string | null,"price"?: number | null,"property_type"?: string,"search_text"?: never,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                    "address"?: string | null,"area"?: number | null,"area_unit"?: string,"bathrooms"?: number | null,"bedrooms"?: number | null,"city"?: string | null,"created_at"?: string,"currency"?: string,"description"?: string | null,"furnishing"?: string | null,"google_maps_url"?: string | null,"id"?: string,"is_featured"?: boolean,"is_negotiable"?: boolean,"is_published"?: boolean,"listing_type"?: string,"locality"?: string | null,"price"?: number | null,"property_type"?: string,"search_text"?: never,"site_positions"?: Json,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -116,6 +116,8 @@ isOneToOne: false
                            },
 "reorder_property_images":
 { Args: { "p_image_ids": (string)[],"p_property_id": string }; Returns: undefined
+                           },"set_site_order":
+{ Args: { "p_property_ids": (string)[],"p_site": string }; Returns: undefined
                            }
           }
           Enums: {

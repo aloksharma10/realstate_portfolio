@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { cn } from "cn"
-import { Building2, Plus, Search } from "lucide-react"
+import { ArrowDownUp, Building2, Plus, Search } from "lucide-react"
 
 import { AdminHeader, DemoBadge, Panel, StatusBadge, Thumb } from "@/components/admin/admin-ui"
 import { PropertyRowMenu, PublishSwitch, RemoveDemoButton } from "@/components/admin/property-row-actions"
@@ -46,6 +46,12 @@ export default async function AdminPropertiesPage({ searchParams }: PageProps<"/
         actions={
           <>
             {demoCount > 0 ? <RemoveDemoButton count={demoCount} /> : null}
+            <Button asChild size="lg" variant="outline">
+              <Link href="/admin/properties/arrange">
+                <ArrowDownUp aria-hidden />
+                Arrange order
+              </Link>
+            </Button>
             <Button asChild size="lg">
               <Link href="/admin/properties/new">
                 <Plus aria-hidden />
@@ -107,13 +113,15 @@ export default async function AdminPropertiesPage({ searchParams }: PageProps<"/
             <TableBody>
               {items.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="pl-5">
+                  {/* w-full + max-w-0: this column takes whatever width is left and its text truncates, so the Live switch
+                      and the actions menu stay on screen on phones and tablets instead of behind a sideways scroll. */}
+                  <TableCell className="w-full max-w-0 pl-5">
                     <div className="flex items-center gap-3">
                       <Thumb image={p.cover} className="hidden w-20 sm:block" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <Link
                           href={`/admin/properties/${p.id}/edit`}
-                          className="block max-w-[16rem] truncate font-medium text-foreground hover:text-primary hover:underline sm:max-w-sm"
+                          className="block truncate font-medium text-foreground hover:text-primary hover:underline"
                         >
                           {p.title}
                         </Link>
