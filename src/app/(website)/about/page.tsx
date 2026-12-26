@@ -78,7 +78,7 @@ export default async function AboutPage() {
 
         {c.stats.length ? (
           <div className="container-page mt-20">
-            <Stagger as="ul" className="grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-4">
+            <Stagger as="ul" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
               {c.stats.map((stat) => (
                 <StaggerItem as="li" key={stat.label} className="bg-background p-8 text-center">
                   <CountUp value={stat.value} className="block font-display text-5xl text-primary" />
@@ -100,7 +100,7 @@ export default async function AboutPage() {
               </Reveal>
             ) : null}
             {c.values.length ? (
-              <Stagger as="ul" className="mt-16 grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+              <Stagger as="ul" className="mt-16 grid gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
                 {c.values.map((v, i) => {
                   const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length]
                   return (
@@ -123,8 +123,8 @@ export default async function AboutPage() {
             <SectionHeading eyebrow={texts.about_team_label} title={texts.about_team_title} align="center" className="mb-14" />
             <Stagger as="ul" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {c.team.map((m) => (
-                <StaggerItem as="li" key={m.name} className="border border-border bg-card p-8">
-                  <span aria-hidden className="grid size-14 place-items-center border border-gold/50 font-display text-2xl text-gold-ink">
+                <StaggerItem as="li" key={m.name} className="rounded-lg border border-border bg-card p-8">
+                  <span aria-hidden className="grid size-14 place-items-center rounded-md border border-gold/50 font-display text-2xl text-gold-ink">
                     {m.name.charAt(0)}
                   </span>
                   <h3 className="mt-5 font-display text-2xl text-primary">{m.name}</h3>

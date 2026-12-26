@@ -14,7 +14,7 @@ import type { ActionResult } from "./result"
  */
 export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   // Honeypot: real visitors never see or fill this field. Bots get a fake success and nothing is stored.
-  if (String(formData.get("website") ?? "").trim()) return { status: "success" }
+  if (String(formData.get("leave_empty") ?? "").trim()) return { status: "success" }
 
   const raw = {
     name: String(formData.get("name") ?? ""),

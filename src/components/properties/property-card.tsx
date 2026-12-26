@@ -17,7 +17,7 @@ export function PropertyCard({ property, className }: { property: PropertyCardDa
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden border border-border/70 bg-card transition-[transform,box-shadow,border-color] duration-500 ease-out hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift motion-reduce:hover:translate-y-0",
+        "group relative flex h-full flex-col overflow-hidden rounded-lg border border-border/70 bg-card transition-[transform,box-shadow,border-color] duration-500 ease-out hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift motion-reduce:hover:translate-y-0",
         className
       )}
     >
@@ -73,7 +73,7 @@ export function PropertyCard({ property, className }: { property: PropertyCardDa
       {/* Keyboard focus ring for the whole card (the title link covers the card via ::after) */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 ring-ring/50 transition-shadow group-has-[a:focus-visible]:ring-3"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-ring/50 transition-shadow group-has-[a:focus-visible]:ring-3"
       />
     </article>
   )

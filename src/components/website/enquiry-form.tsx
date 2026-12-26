@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useId } from "react"
+import { useActionState, useId, useState } from "react"
 import { cn } from "cn"
 import { CheckCircle2, Send } from "lucide-react"
 
@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { submitEnquiry } from "@/lib/actions/enquiries"
-import type { EnquiryState } from "@/lib/validations/enquiry"
+import { enquirySchema, type EnquiryState } from "@/lib/validations/enquiry"
+import { enquiryFormMessage, withMessage } from "@/lib/whatsapp"
 
 type Props = {
   propertyId?: string
@@ -20,11 +21,27 @@ type Props = {
   className?: string
 }
 
-/** Works without JavaScript (plain form POST to a server action); with JS it submits in place. */
+/**
+ * Works without JavaScript (plain form POST to a server action); with JS it submits in place and, when the
+ * website has a WhatsApp number, also opens WhatsApp with what the visitor typed.
+ */
 export function EnquiryForm({ propertyId, defaultMessage, whatsappHref, compact, className }: Props) {
   const [state, action, pending] = useActionState<EnquiryState, FormData>(submitEnquiry, { status: "idle" })
   const uid = useId()
   const id = (name: string) => `${uid}-${name}`
+  const [sentHref, setSentHref] = useState<string | null>(null)
+
+  // Runs in the click itself, so browsers never block the new tab. The save carries on here at the same time.
+  // Invalid details open nothing: the server answers with the field errors instead.
+  function openWhatsapp(e: React.FormEvent<HTMLFormElement>) {
+    if (!whatsappHref) return
+    const parsed = enquirySchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)))
+    if (!parsed.success) return
+    // The address the visitor is actually on, so the link is right on every domain.
+    const href = withMessage(whatsappHref, enquiryFormMessage(parsed.data, propertyId ? location.origin + location.pathname : undefined))
+    setSentHref(href)
+    window.open(href, "_blank", "noopener,noreferrer")
+  }
 
   if (state.status === "success") {
     return (
@@ -33,9 +50,9 @@ export function EnquiryForm({ propertyId, defaultMessage, whatsappHref, compact,
         <p className="font-display text-2xl text-primary">Thank you — we&apos;ll be in touch shortly.</p>
         <p className="text-sm text-muted-foreground">We usually reply within a few working hours.</p>
         {whatsappHref ? (
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-gold-ink hover:underline">
+          <a href={sentHref ?? whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-gold-ink hover:underline">
             <WhatsAppIcon className="size-4" />
-            Prefer WhatsApp? Message us now
+            {sentHref ? "WhatsApp did not open? Send your message there" : "Prefer WhatsApp? Message us now"}
           </a>
         ) : null}
       </div>
@@ -49,13 +66,14 @@ export function EnquiryForm({ propertyId, defaultMessage, whatsappHref, compact,
     fieldError(name) ? { "aria-invalid": true, "aria-describedby": `${id(name)}-error` } : {}
 
   return (
-    <form action={action} className={cn("grid gap-4", className)} noValidate>
+    <form action={action} onSubmit={openWhatsapp} className={cn("grid gap-4", className)} noValidate>
       {propertyId ? <input type="hidden" name="property_id" value={propertyId} /> : null}
-      {/* Honeypot — hidden from people and assistive tech, tempting to bots */}
+      {/* Honeypot — hidden from people and assistive tech, tempting to bots. Its name and label mean nothing to
+          browser autofill or password managers on purpose: a box they fill in would silently drop a real enquiry. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>
-          Website
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          Leave this empty
+          <input type="text" name="leave_empty" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
         </label>
       </div>
 
@@ -83,7 +101,10 @@ export function EnquiryForm({ propertyId, defaultMessage, whatsappHref, compact,
       <Button type="submit" size="lg" isLoading={pending} icon={Send} className="w-full sm:w-auto">
         {pending ? "Sending…" : "Send enquiry"}
       </Button>
-      <p className="text-xs text-muted-foreground">We only use your details to reply to this enquiry.</p>
+      <p className="text-xs text-muted-foreground">
+        {whatsappHref ? "Your message also opens in WhatsApp, ready to send. " : null}
+        We only use your details to reply to this enquiry.
+      </p>
     </form>
   )
 }

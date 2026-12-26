@@ -31,6 +31,7 @@ import { PROPERTY_TYPE_LABELS, PROPERTY_TYPES } from "@/lib/constants"
 import { CLASSIC_TEXTS, FALLBACK, MODERN_TEXTS, type TextDef, type TextTab } from "@/lib/content-defaults"
 import { priceInWords } from "@/lib/format"
 import { SITES, type SiteKey } from "@/lib/site"
+import { TEXT_SIZE_LABELS, TEXT_WEIGHT_LABELS } from "@/lib/look"
 import { CONTENT_PHOTOS, type ModernSection } from "@/lib/validations/content"
 import { SOCIAL_KEYS, settingsFormSchema, type SettingsData, type SettingsInput } from "@/lib/validations/settings"
 import type { SiteSettings } from "@/types"
@@ -180,6 +181,24 @@ export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; is
                 className="aspect-3/1"
                 fit="contain"
               />
+              {modern ? null : (
+                <div className="grid items-start gap-5 sm:grid-cols-2">
+                  <Text
+                    name="page_content.look.logo_size"
+                    label="Company name size"
+                    kind="select"
+                    options={TEXT_SIZE_LABELS}
+                    hint="How the name looks at the top and bottom of every page when there is no logo image. Medium is the original."
+                  />
+                  <Text
+                    name="page_content.look.logo_weight"
+                    label="Company name weight"
+                    kind="select"
+                    options={TEXT_WEIGHT_LABELS}
+                    hint="Bold is the original."
+                  />
+                </div>
+              )}
               <Text
                 name="about_description"
                 label="About the company"
@@ -238,6 +257,38 @@ export function SettingsForm({ site, isThisSite, settings }: { site: SiteKey; is
                 hint="The large line at the top of the homepage. The grey text is used while this is empty."
               />
               <Text name="hero_description" label="Sub-heading" multiline rows={3} maxLength={400} placeholder={fallback.hero_description} />
+              {modern ? null : (
+                <div className="grid items-start gap-5 sm:grid-cols-2">
+                  <Text
+                    name="page_content.look.hero_name_size"
+                    label="Company name line: size"
+                    kind="select"
+                    options={TEXT_SIZE_LABELS}
+                    hint="The gold line with your company name above the headline. Medium is the original."
+                  />
+                  <Text
+                    name="page_content.look.hero_name_weight"
+                    label="Company name line: weight"
+                    kind="select"
+                    options={TEXT_WEIGHT_LABELS}
+                    hint="Bold is the original."
+                  />
+                  <Text
+                    name="page_content.look.heading_size"
+                    label="Headline size"
+                    kind="select"
+                    options={TEXT_SIZE_LABELS}
+                    hint="Medium is the original. Phones get a smaller version of each size."
+                  />
+                  <Text
+                    name="page_content.look.heading_weight"
+                    label="Headline weight"
+                    kind="select"
+                    options={TEXT_WEIGHT_LABELS}
+                    hint="Medium is the original."
+                  />
+                </div>
+              )}
               <SiteImageField
                 site={site}
                 field="hero_image_path"

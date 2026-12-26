@@ -2,6 +2,7 @@ import { z } from "zod"
 import { PROPERTY_TYPES, type PropertyType } from "../constants.ts"
 import * as defaults from "../content-defaults.ts"
 import { formatPriceShort } from "../format.ts"
+import { TEXT_SIZES, TEXT_WEIGHTS } from "../look.ts"
 import { slugify } from "../slug.ts"
 
 /*
@@ -112,6 +113,19 @@ export const modernSchema = section({
 export type ModernContent = z.output<typeof modernSchema>
 
 export const classicSchema = section({ texts: texts(defaults.CLASSIC_TEXTS) })
+
+/** How big and how bold the company name and the homepage headline are (lib/look.ts). Defaults: the original look. */
+const textSize = z.enum(TEXT_SIZES)
+const textWeight = z.enum(TEXT_WEIGHTS)
+export const lookSchema = section({
+  logo_size: textSize.default("m"),
+  logo_weight: textWeight.default("bold"),
+  hero_name_size: textSize.default("m"),
+  hero_name_weight: textWeight.default("bold"),
+  heading_size: textSize.default("m"),
+  heading_weight: textWeight.default("medium"),
+})
+export type Look = z.output<typeof lookSchema>
 
 /** Photos on the modern home page. Saved on upload, apart from the text form. */
 export const CONTENT_PHOTOS = ["apartment", "villa", "independent_house", "builder_floor", "office", "guides"] as const

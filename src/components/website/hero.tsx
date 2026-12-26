@@ -4,6 +4,8 @@ import { ArrowRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { storageUrl } from "@/lib/supabase/env"
+import { FONT_WEIGHT, HEADING_SIZE, HERO_NAME_SIZE } from "@/lib/look"
+import type { Look } from "@/lib/validations/content"
 import { BrandText } from "@/components/shared/brand-text"
 import { HeroParallax } from "./hero-parallax"
 import { HeroSearch } from "./hero-search"
@@ -15,13 +17,14 @@ type Props = {
   imagePath: string | null
   cities: string[]
   contactHref: string
+  look: Look
 }
 
 /**
  * Above-the-fold motion is CSS (`animate-rise`, `animate-ken-burns`) so it starts at first paint —
  * the hero never waits for JavaScript, and the image (the LCP element) is never transparent.
  */
-export function Hero({ companyName, heading, description, imagePath, cities, contactHref }: Props) {
+export function Hero({ companyName, heading, description, imagePath, cities, contactHref, look }: Props) {
   const src = storageUrl(imagePath) ?? "/images/hero-demo.jpg"
   return (
     <section aria-labelledby="hero-heading" className="relative isolate flex min-h-[100svh] items-end overflow-hidden bg-navy-deep">
@@ -41,11 +44,18 @@ export function Hero({ companyName, heading, description, imagePath, cities, con
 
       <div className="relative container-page pt-[calc(var(--header-height)+4rem)] pb-14 md:pb-20">
         <div className="max-w-3xl">
-          <p className="animate-rise eyebrow flex items-center gap-3 text-gold" style={{ animationDelay: "120ms" }}>
+          <p
+            className="animate-rise eyebrow flex items-center gap-3 text-gold"
+            style={{ animationDelay: "120ms", fontSize: HERO_NAME_SIZE[look.hero_name_size] }}
+          >
             <span aria-hidden className="hairline w-10" />
-            <b className="font-bold">{companyName}</b>
+            <b style={{ fontWeight: FONT_WEIGHT[look.hero_name_weight] }}>{companyName}</b>
           </p>
-          <h1 id="hero-heading" className="animate-rise mt-6 text-display text-white" style={{ animationDelay: "220ms" }}>
+          <h1
+            id="hero-heading"
+            className="animate-rise mt-6 text-display text-white"
+            style={{ animationDelay: "220ms", fontSize: HEADING_SIZE[look.heading_size], fontWeight: FONT_WEIGHT[look.heading_weight] }}
+          >
             {heading}
           </h1>
           {description ? (

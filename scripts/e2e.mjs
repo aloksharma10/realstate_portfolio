@@ -325,6 +325,38 @@ try {
   check("other pages still 200 after the settings change", others.every((o) => o.endsWith(":200")), others.join(" "))
   await shot("admin-settings-1440")
 
+  // ---------------- "Send enquiry" saves AND opens WhatsApp with the visitor's words (a number is set now) ----------------
+  await goto("/contact")
+  await fill('input[name="name"]', "E2E Visitor")
+  await fill('input[name="phone"]', E2E_PHONE)
+  await fill('textarea[name="message"]', "Do you have plots near the metro? 50% down")
+  // A real mouse click: browsers only allow a new tab from an actual user action, so a scripted .click() would not prove it
+  const sendBtn = `[...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "Send enquiry")`
+  await evaluate(`${sendBtn}.scrollIntoView({ block: "center" })`)
+  // Smooth scrolling moves it for a moment: click once it has stopped and is really under the pointer
+  const box = await waitFor(`(() => { const b = ${sendBtn}, r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const still = window.__sendY === y; window.__sendY = y; return still && b.contains(document.elementFromPoint(x, y)) ? { x, y } : null })()`)
+  for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 })
+  let chat
+  for (let i = 0; i < 40 && !chat; i++) {
+    await new Promise((r) => setTimeout(r, 250))
+    chat = (await (await fetch("http://127.0.0.1:9333/json/list")).json()).find((t) => t.type === "page" && /wa\.me|whatsapp\.com/.test(t.url))
+  }
+  const chatText = chat ? new URL(chat.url).searchParams.get("text") : null
+  check(
+    "send enquiry opens WhatsApp to the business with the typed message",
+    !!chat && chat.url.includes("919810000000") && chatText?.startsWith("Do you have plots near the metro? 50% down") && chatText.includes("Name: E2E Visitor"),
+    chat?.url.slice(0, 160)
+  )
+  if (chat) await fetch(`http://127.0.0.1:9333/json/close/${chat.id}`)
+  await waitFor(`document.body.innerText.toLowerCase().includes("thank")`)
+  const contactEnq = await rest(`/rest/v1/enquiries?phone=eq.${E2E_PHONE}&source=eq.contact&select=message,site`)
+  check("…and the same click saves the enquiry", contactEnq.length === 1 && contactEnq[0].site === SITE && contactEnq[0].message.startsWith("Do you have plots"), JSON.stringify(contactEnq))
+  check("…with a way back to WhatsApp if it was blocked", (await text()).includes("WhatsApp did not open?"))
+  await goto("/admin/settings")
+  await evaluate(`(() => { const t = [...document.querySelectorAll('[role="tab"]')].find(t => t.innerText.trim() === "Contact"); t.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })); return true })()`)
+  await waitFor(`!!document.querySelector('input[name="whatsapp_number"]')`)
+
   // "Discard" is there exactly while something is unsaved. A toast would not do: an older one may still be showing.
   const unsaved = `[...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Discard")`
   const saveSettings = async () => (await waitFor(unsaved)) && (await clickText("button", "Save settings")) && (await waitFor(`!(${unsaved})`))
@@ -354,6 +386,29 @@ try {
   await fill(heading, headingBefore)
   await saveSettings()
   check("…and changes back", await pageHas("/contact", "E2E heading for ", false))
+
+  if (SITE !== "second") {
+    // Size and weight of the company name and headline are chosen in Settings too
+    const pick = (name, value) =>
+      evaluate(`(() => { const el = document.querySelector('[name="page_content.look.${name}"]');
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, ${JSON.stringify(value)});
+        el.dispatchEvent(new Event("change", { bubbles: true })); return true })()`)
+    await openTab("Company")
+    await waitFor(`!!document.querySelector('[name="page_content.look.logo_size"]')`)
+    await pick("logo_size", "xl")
+    await openTab("Homepage")
+    await waitFor(`!!document.querySelector('[name="page_content.look.heading_weight"]')`)
+    await pick("heading_weight", "semibold")
+    await saveSettings()
+    check("company name size chosen in Settings shows in the header", await pageHas("/", "font-size:min(2rem, 5.75vw)"))
+    check("headline weight chosen in Settings shows on the homepage", await pageHas("/", "font-weight:600"))
+    await pick("heading_weight", "medium")
+    await openTab("Company")
+    await waitFor(`!!document.querySelector('[name="page_content.look.logo_size"]')`)
+    await pick("logo_size", "m")
+    await saveSettings()
+    check("…and both change back", (await pageHas("/", "font-size:min(2rem, 5.75vw)", false)) && (await pageHas("/", "font-weight:600", false)))
+  }
 
   if (SITE === "second") {
     await openTab("Guides")

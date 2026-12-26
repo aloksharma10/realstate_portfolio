@@ -4,11 +4,12 @@ import assert from "node:assert/strict"
 
 import { emi } from "../src/lib/emi.ts"
 import { formatPrice, formatPriceShort, priceInWords, formatArea } from "../src/lib/format.ts"
-import { normalizePhone, whatsappUrl, propertyEnquiryMessage } from "../src/lib/whatsapp.ts"
+import { normalizePhone, whatsappUrl, propertyEnquiryMessage, enquiryFormMessage, withMessage } from "../src/lib/whatsapp.ts"
 import { resolveSite } from "../src/lib/site.ts"
 import { slugify, propertySlug } from "../src/lib/slug.ts"
 import { fillCompany, priceBands } from "../src/lib/validations/content.ts"
 import { parsePageContent, settingsFormSchema } from "../src/lib/validations/settings.ts"
+import { FONT_WEIGHT, HEADING_SIZE, LOGO_SIZE } from "../src/lib/look.ts"
 import { parseFilters, filtersToQuery, escapeLike } from "../src/lib/validations/filters.ts"
 
 test("price formatting uses Indian lakh/crore units", () => {
@@ -52,6 +53,16 @@ test("whatsapp enquiry message is built from the real property", () => {
   )
   const url = whatsappUrl("9876543210", msg)
   assert.ok(url?.startsWith("https://wa.me/919876543210?text=Hello%2C%20I%20am"))
+})
+
+test("send enquiry opens the same chat with the visitor's own words", () => {
+  const chat = whatsappUrl("9876543210", "Hello, I have a question about a property.")!
+  const msg = enquiryFormMessage({ name: "Asha", message: "Is it still available? 50% down?" }, "https://www.example.co/properties/x")
+  assert.equal(msg, "Is it still available? 50% down?\n\nName: Asha\nLink: https://www.example.co/properties/x")
+  const url = withMessage(chat, msg)
+  assert.ok(url.startsWith("https://wa.me/919876543210?text="))
+  assert.equal(new URL(url).searchParams.get("text"), msg) // the generic text is replaced, nothing is lost in encoding
+  assert.equal(enquiryFormMessage({ name: "Asha", message: null }), "Hello, I would like to know more about your properties.\n\nName: Asha")
 })
 
 test("slugify produces DB-valid slugs", () => {
@@ -109,6 +120,18 @@ test("site content: an untouched site gets complete starting content that the ad
   const saved = settingsFormSchema.safeParse({ company_name: "X", social_links: {}, page_content: editable })
   assert.ok(saved.success, JSON.stringify(saved.error?.issues[0]))
   assert.deepEqual(saved.data.page_content, editable)
+})
+
+test("text size and weight: untouched sites keep the original look, a bad saved value falls back alone", (t) => {
+  t.mock.method(console, "error", () => {})
+  const original = parsePageContent({}).look
+  assert.deepEqual(original, { logo_size: "m", logo_weight: "bold", hero_name_size: "m", hero_name_weight: "bold", heading_size: "m", heading_weight: "medium" })
+  assert.equal(LOGO_SIZE.m.text, "1.35rem") // the size the wordmark had before it was adjustable
+  assert.equal(HEADING_SIZE.m, "clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem)") // = the text-display utility
+  assert.equal(FONT_WEIGHT[original.heading_weight], 500)
+  const look = parsePageContent({ look: { logo_size: "huge", heading_weight: "semibold" } }).look
+  assert.equal(look.logo_size, "m")
+  assert.equal(look.heading_weight, "semibold")
 })
 
 test("site content: one invalid saved value falls back alone and hides nothing else", (t) => {

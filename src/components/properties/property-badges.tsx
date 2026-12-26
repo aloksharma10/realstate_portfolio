@@ -5,7 +5,7 @@ export function FeaturedBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center bg-gold px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-gold-foreground uppercase",
+        "inline-flex items-center rounded-sm bg-gold px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-gold-foreground uppercase",
         className
       )}
     >
@@ -18,7 +18,7 @@ export function ListingBadge({ type, className }: { type: string; className?: st
   return (
     <span
       className={cn(
-        "inline-flex items-center bg-white/90 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-primary uppercase backdrop-blur-sm",
+        "inline-flex items-center rounded-sm bg-white/90 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-primary uppercase backdrop-blur-sm",
         className
       )}
     >
@@ -33,7 +33,7 @@ export function StatusRibbon({ status, className }: { status: string; className?
   return (
     <span
       className={cn(
-        "inline-flex items-center bg-primary px-3 py-1 text-[0.65rem] font-semibold tracking-[0.2em] text-primary-foreground uppercase",
+        "inline-flex items-center rounded-sm bg-primary px-3 py-1 text-[0.65rem] font-semibold tracking-[0.2em] text-primary-foreground uppercase",
         className
       )}
     >

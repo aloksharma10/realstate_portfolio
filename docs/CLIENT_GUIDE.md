@@ -54,11 +54,13 @@ Everything is done from your admin area: **www.yourdomain.com/admin**. It works 
 
 **Settings** has tabs for:
 
-- **Company** — name, logo, the "About us" text and photo.
+- **Company** — name, logo, the "About us" text and photo. On Parmar Properties you can also choose how big and how
+  bold the company name is at the top and bottom of every page (used when there is no logo image).
 - **Contact** — phone, WhatsApp number (with +91), email, office address and Google Maps link. These are used
   across the whole site, including the WhatsApp buttons.
 - **Homepage** — the large headline, the line under it, the main photo (a wide, bright photo works best) and the
-  headings on the homepage.
+  headings on the homepage. On Parmar Properties you can also choose the size and boldness of the headline and of the
+  gold company-name line above it. "Medium" (and the weight marked as the original) is how the site first looked.
 - **Highlights** — numbers such as *15+ years* (only figures you can stand behind) and your "Why choose us" points.
 - **About page** — mission, values, team and the headings on that page.
 - **Testimonials** — only real words from real clients, with their permission. If this is empty, the section is

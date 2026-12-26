@@ -35,6 +35,7 @@ export default async function HomePage() {
         imagePath={settings.hero_image_path}
         cities={cities}
         contactHref="/contact"
+        look={settings.page_content.look}
       />
 
       {showcase.length ? (

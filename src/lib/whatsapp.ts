@@ -15,6 +15,18 @@ export function whatsappUrl(number: string | null | undefined, message?: string)
   return message ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : `https://wa.me/${digits}`
 }
 
+/** The same chat link with another pre-filled message. */
+export function withMessage(href: string, message: string): string {
+  return `${href.split("?")[0]}?text=${encodeURIComponent(message)}`
+}
+
+/** What "Send enquiry" also opens in WhatsApp: the visitor's own words, their name, and the page they asked from. */
+export function enquiryFormMessage(e: { name: string; message: string | null }, pageUrl?: string): string {
+  const lines = [e.message || "Hello, I would like to know more about your properties.", "", `Name: ${e.name}`]
+  if (pageUrl) lines.push(`Link: ${pageUrl}`)
+  return lines.join("\n")
+}
+
 export function telUrl(number: string | null | undefined): string | null {
   const digits = normalizePhone(number)
   return digits ? `tel:+${digits}` : null

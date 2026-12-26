@@ -33,10 +33,10 @@ export function AboutSection({
     <section aria-labelledby="about-heading" className="py-24 md:py-32">
       <div className="container-page grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
         <Reveal className="relative">
-          <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[5/4] lg:aspect-[4/5]">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-lg sm:aspect-[5/4] lg:aspect-[4/5]">
             <Image src={src} alt={`${companyName} — interiors from our portfolio`} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
           </div>
-          <div aria-hidden className="absolute -right-4 -bottom-4 -z-10 hidden h-2/3 w-2/3 border border-gold/60 md:block" />
+          <div aria-hidden className="absolute -right-4 -bottom-4 -z-10 hidden h-2/3 w-2/3 rounded-lg border border-gold/60 md:block" />
         </Reveal>
         <div>
           <Reveal className="space-y-6">
@@ -63,7 +63,7 @@ export function AboutSection({
             </Button>
           </Reveal>
           {stats.length ? (
-            <Stagger as="ul" className="mt-12 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3">
+            <Stagger as="ul" className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
               {stats.map((s) => (
                 <StaggerItem as="li" key={s.label} className="bg-background p-6">
                   <CountUp value={s.value} className="block font-display text-4xl text-primary md:text-5xl" />
@@ -89,7 +89,7 @@ export function WhyChooseUs({ texts, items }: { texts: Texts; items: PageContent
           align="center"
           className="mb-16"
         />
-        <Stagger as="ul" className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        <Stagger as="ul" className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item, i) => {
             const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length]
             return (
@@ -98,7 +98,7 @@ export function WhyChooseUs({ texts, items }: { texts: Texts; items: PageContent
                 key={item.title}
                 className="group bg-background p-8 transition-colors duration-500 hover:bg-primary"
               >
-                <span className="grid size-12 place-items-center border border-gold/50 text-gold-ink transition-colors duration-500 group-hover:border-gold group-hover:text-gold">
+                <span className="grid size-12 place-items-center rounded-md border border-gold/50 text-gold-ink transition-colors duration-500 group-hover:border-gold group-hover:text-gold">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <h3 className="mt-6 font-display text-2xl text-primary transition-colors duration-500 group-hover:text-white">
@@ -126,7 +126,7 @@ export function Testimonials({ texts, items }: { texts: Texts; items: PageConten
         <Stagger as="ul" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {items.slice(0, 6).map((t) => (
             <StaggerItem as="li" key={t.name + t.quote.slice(0, 20)}>
-              <figure className="flex h-full flex-col border border-border/70 bg-card p-8">
+              <figure className="flex h-full flex-col rounded-lg border border-border/70 bg-card p-8">
                 <span aria-hidden className="font-display text-6xl leading-none text-gold">
                   &ldquo;
                 </span>

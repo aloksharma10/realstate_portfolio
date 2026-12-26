@@ -13,6 +13,7 @@ import { WhatsAppIcon } from "@/components/shared/whatsapp-icon"
 import { MobileNav } from "./mobile-nav"
 import { NAV_LINKS, isActive } from "./nav-links"
 import { EASE } from "@/lib/motion"
+import type { LogoLook } from "@/lib/look"
 
 /** Routes that open on a dark section (home hero, navy page header): the header starts transparent there. */
 const DARK_TOP = new Set(["/", "/properties", "/about", "/contact"])
@@ -20,6 +21,7 @@ const DARK_TOP = new Set(["/", "/properties", "/about", "/contact"])
 type Props = {
   companyName: string
   logoPath: string | null
+  logoLook?: LogoLook
   whatsappHref: string | null
   phoneHref: string | null
   phoneLabel: string | null
@@ -41,6 +43,7 @@ export function SiteHeader(props: Props) {
 export function SiteHeaderView({
   companyName,
   logoPath,
+  logoLook,
   whatsappHref,
   phoneHref,
   phoneLabel,
@@ -75,7 +78,7 @@ export function SiteHeaderView({
     >
       <div className="container-page flex h-full items-center justify-between gap-6">
         <Link href="/" aria-label={`${companyName} — home`} className="shrink-0 rounded-sm">
-          <Logo name={companyName} logoPath={logoPath} tone={tone} />
+          <Logo name={companyName} logoPath={logoPath} tone={tone} look={logoLook} />
         </Link>
 
         <nav aria-label="Main" className="hidden lg:block">
@@ -130,7 +133,7 @@ export function SiteHeaderView({
             </Button>
           ) : null}
           <MobileNav
-            logo={<Logo name={companyName} logoPath={logoPath} />}
+            logo={<Logo name={companyName} logoPath={logoPath} look={logoLook} />}
             whatsappHref={whatsappHref}
             phoneHref={phoneHref}
             phoneLabel={phoneLabel}

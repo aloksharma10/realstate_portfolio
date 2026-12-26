@@ -18,7 +18,7 @@ export function Pagination({
   const pages = pageWindow(current, totalPages)
 
   const base =
-    "grid h-10 min-w-10 place-items-center border px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+    "grid h-10 min-w-10 place-items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
 
   return (
     <nav aria-label="Pagination" className={cn("mt-16 flex items-center justify-center gap-1.5", className)}>

@@ -28,7 +28,7 @@ export async function SiteFooter() {
     <footer className="bg-navy-deep text-white/75">
       <div className="container-page grid gap-12 py-20 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div className="max-w-sm space-y-5">
-          <Logo name={s.company_name} logoPath={s.logo_path} tone="light" />
+          <Logo name={s.company_name} logoPath={s.logo_path} tone="light" look={s.page_content.look} />
           {s.about_description ? (
             <p className="text-sm leading-relaxed text-white/65">
               <BrandText text={s.about_description.split("\n")[0]} name={s.company_name} />

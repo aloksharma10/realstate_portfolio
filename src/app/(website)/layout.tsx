@@ -46,6 +46,7 @@ export default async function WebsiteLayout({ children }: LayoutProps<"/">) {
   const header = {
     companyName: s.company_name,
     logoPath: s.logo_path,
+    logoLook: s.page_content.look,
     whatsappHref: wa,
     phoneHref: telUrl(s.phone),
     phoneLabel: s.phone,

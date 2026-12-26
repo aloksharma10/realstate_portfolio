@@ -54,7 +54,7 @@ export default async function ContactPage() {
                 {channels.map(({ icon: Icon, label, value, href, external }) => {
                   const body = (
                     <>
-                      <span className="grid size-11 shrink-0 place-items-center border border-gold/50 text-gold-ink transition-colors group-hover:bg-primary group-hover:text-gold">
+                      <span className="grid size-11 shrink-0 place-items-center rounded-md border border-gold/50 text-gold-ink transition-colors group-hover:bg-primary group-hover:text-gold">
                         <Icon className="size-4" />
                       </span>
                       <span className="min-w-0">
@@ -94,7 +94,7 @@ export default async function ContactPage() {
               </a>
             ) : null}
           </Reveal>
-          <Reveal className="border border-border bg-card p-6 shadow-soft sm:p-10">
+          <Reveal className="rounded-lg border border-border bg-card p-6 shadow-soft sm:p-10">
             <h2 className="text-subtitle text-primary">{texts.contact_form_title}</h2>
             <p className="mt-2 mb-8 text-sm text-muted-foreground">{texts.contact_form_text}</p>
             <EnquiryForm whatsappHref={wa} defaultMessage="" />

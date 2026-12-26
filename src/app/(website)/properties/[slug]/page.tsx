@@ -178,7 +178,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
           </div>
         </header>
 
-        <div className="animate-rise mt-8" style={{ animationDelay: "260ms" }}>
+        <div className="animate-rise mt-8 [&_button.group]:rounded-lg [&_button>span:not([aria-hidden])]:rounded-md" style={{ animationDelay: "260ms" }}>
           <PropertyGallery images={property.images} title={property.title} />
         </div>
 
@@ -188,7 +188,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
               <h2 id="facts-heading" className="text-subtitle text-primary">
                 Key details
               </h2>
-              <dl className="mt-6 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3 xl:grid-cols-4">
+              <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 xl:grid-cols-4">
                 {facts.map(({ icon: Icon, label, value }) => (
                   <div key={label} className="bg-card p-5">
                     <dt className="flex items-center gap-2 text-xs tracking-wide text-muted-foreground uppercase">
@@ -217,7 +217,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
                 <h2 id="location-heading" className="text-subtitle text-primary">
                   Location
                 </h2>
-                <div className="mt-5 flex flex-col gap-5 border border-border bg-secondary/50 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-5 flex flex-col gap-5 rounded-lg border border-border bg-secondary/50 p-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3">
                     <MapPin className="mt-0.5 size-5 shrink-0 text-gold-ink" aria-hidden />
                     <div>
@@ -239,7 +239,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[s
           </div>
 
           <aside aria-label="Enquire about this property" className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
-            <div className="border border-border bg-card shadow-soft">
+            <div className="overflow-hidden rounded-lg border border-border bg-card shadow-soft">
               <div className="border-b border-border bg-primary p-6 text-white">
                 <p className="text-xs tracking-[0.16em] text-white/60 uppercase">
                   {available ? LISTING_TYPE_LABELS[property.listing_type as ListingType] : STATUS_LABELS[property.status as PropertyStatus]}
